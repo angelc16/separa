@@ -1,0 +1,87 @@
+import "server-only";
+import { CodedError } from "./api-errors";
+import type { RelayParams } from "./relay";
+import {
+  Asset,
+  Horizon,
+  Keypair,
+  Networks,
+  Operation,
+  TransactionBuilder,
+  contract,
+  rpc,
+} from "@stellar/stellar-sdk";
+
+const RPC = process.env.NEXT_PUBLIC_RPC_URL ?? "https://soroban-testnet.stellar.org";
+const HORIZON = process.env.NEXT_PUBLIC_HORIZON_URL ?? "https://horizon-testnet.stellar.org";
+const PASS = Networks.TESTNET;
+
+function secret(name: string): Keypair {
+  const s = process.env[name];
+  if (!s) throw new CodedError("SERVER_MISCONFIGURED", `Missing ${name} on the server`);
+  return Keypair.fromSecret(s);
+}
+
+export async function sendTestUsdc(to: string, amount: string) {
+  const issuer = secret("USDC_ISSUER_SECRET");
+  const server = new Horizon.Server(HORIZON);
+  const acc = await server.loadAccount(issuer.publicKey());
+  const tx = new TransactionBuilder(acc, { fee: "1000", networkPassphrase: PASS })
+    .addOperation(
+      Operation.payment({ destination: to, asset: new Asset("USDC", issuer.publicKey()), amount }),
+    )
+    .setTimeout(60)
+    .build();
+  tx.sign(issuer);
+  const res = await server.submitTransaction(tx);
+  return res.hash;
+}
+
+export async function sendTestUsdcSac(to: string, amount: string) {
+  const issuer = secret("USDC_ISSUER_SECRET");
+  const usdc = (await contract.Client.from({
+    contractId: process.env.NEXT_PUBLIC_USDC_ID!,
+    rpcUrl: RPC,
+    networkPassphrase: PASS,
+    publicKey: issuer.publicKey(),
+    ...contract.basicNodeSigner(issuer, PASS),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  })) as any;
+  const tx = await usdc.transfer({ from: issuer.publicKey(), to, amount: BigInt(amount) * 10_000_000n });
+  const sent = await tx.signAndSend();
+  return sent.sendTransactionResponse?.hash as string;
+}
+
+export async function relay(params: RelayParams): Promise<{ status: number; body: unknown }> {
+  const key = process.env.RELAYER_API_KEY;
+  if (!key) throw new CodedError("SERVER_MISCONFIGURED", "Missing RELAYER_API_KEY on the server");
+  const base = (process.env.RELAYER_URL ?? "https://channels.openzeppelin.com/testnet").replace(/\/+$/, "");
+  const res = await fetch(`${base}/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+    body: JSON.stringify({ params }),
+  });
+  return { status: res.status, body: await res.json().catch(() => null) };
+}
+
+export async function setDemoPrice(penPerUsd: number | null) {
+  const admin = secret("SEPARA_ADMIN_SECRET");
+  const oracle = (await contract.Client.from({
+    contractId: process.env.NEXT_PUBLIC_ORACLE_ID!,
+    rpcUrl: RPC,
+    networkPassphrase: PASS,
+    publicKey: admin.publicKey(),
+    ...contract.basicNodeSigner(admin, PASS),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  })) as any;
+  const asset = { tag: "Other", values: ["PEN"] };
+  const price = penPerUsd === null ? undefined : BigInt(Math.round(1e14 / penPerUsd));
+  await (await oracle.set_override({ asset, price })).signAndSend();
+  if (price !== undefined) {
+    const server = new rpc.Server(RPC);
+    const latest = await server.getLatestLedger();
+    const l = await server.getLedgers({ startLedger: latest.sequence, pagination: { limit: 1 } });
+    const ts = BigInt(Number(l.ledgers[0].ledgerCloseTime) - 5);
+    await (await oracle.set_price({ asset, price, timestamp: ts })).signAndSend();
+  }
+}

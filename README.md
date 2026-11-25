@@ -1,0 +1,96 @@
+# Separa tu dólar
+
+Separa permite fijar hoy el tipo de cambio de los próximos meses. Dos personas con necesidades contrarias acuerdan un precio, por ejemplo S/ 3.50 por dólar, y en cada fecha de pago quien sale ganando con el dólar del día le paga la diferencia al otro. Así, suba o baje el dólar, los dos terminan cambiando muy cerca del precio que acordaron.
+
+Es un prototipo en la red de prueba de Stellar: se usa con dólares de prueba, sin dinero real.
+
+## El problema
+
+En el Perú mucha gente vive en dos monedas:
+
+- **Quien cobra en dólares** (un freelancer, alguien que recibe remesas) gasta en soles. Si el dólar baja, el mismo ingreso le alcanza para menos.
+- **Quien paga en dólares** (la cuota de un departamento, una deuda) gana en soles. Si el dólar sube, la misma cuota le cuesta más.
+
+Los bancos venden contratos para fijar el tipo de cambio a futuro, pero se los ofrecen a empresas. Una persona común no tiene cómo hacerlo.
+
+## Cómo funciona
+
+1. **Publicas tu precio**: tipo de cambio, dólares por mes y cuántos meses.
+2. **Alguien con la necesidad contraria lo acepta.** Los dos dejan la misma garantía en el contrato.
+3. **Cada mes se paga la diferencia, sola**, desde la garantía de quien sale perdiendo.
+4. **Al terminar, lo que sobra de la garantía vuelve a cada uno.**
+
+Separa no cambia tus dólares: sigues cambiando donde siempre. Solo te paga o te cobra la diferencia con tu precio.
+
+## Un ejemplo
+
+Alguien paga US$ 1,000 al mes de cuota y acuerda S/ 3.50 con alguien que cobra US$ 1,000 al mes. El día de pago, para quien paga la cuota:
+
+| Dólar ese día | En el banco le cuesta | Diferencia en Separa | Al final |
+|---|---|---|---|
+| S/ 3.65 | S/ 3,650 | recibe ≈ S/ 150 | **S/ 3,500** |
+| S/ 3.50 | S/ 3,500 | nada | **S/ 3,500** |
+| S/ 3.40 | S/ 3,400 | paga ≈ S/ 100 | **S/ 3,500** |
+
+Para la otra persona es lo mismo al revés. El banco usa un precio algo distinto, así que en la práctica queda cerca de S/ 3,500, no exacto.
+
+## La garantía
+
+Hace que el acuerdo se cumpla sin confiar en la otra persona. Al publicar eliges cuánto protegerte (el dólar puede moverse 10, 20 o 30%), y eso define cuánto deja cada uno. **Lo máximo que puedes perder es tu garantía.** Si se acaba, el acuerdo termina antes.
+
+Las garantías están en un contrato en Stellar, no en una cuenta de Separa.
+
+## Pruébalo
+
+1. Abre la app → **Entrar** → **Crear cuenta con huella**. No instalas nada.
+2. Pide **5,000 USDC** de prueba.
+3. Publica una oferta (por ejemplo, 5 pagos de 1 minuto) o acepta una del **Mercado**.
+4. En una ventana de incógnito, crea otra cuenta y acepta tu oferta.
+5. En **Modo presentador**, pulsa **Reproducir**: el dólar se mueve solo y los pagos se liquidan cada minuto.
+6. En **Mis acuerdos** ves el resultado.
+
+En la demo los "meses" duran un minuto.
+
+---
+
+## Para desarrolladores
+
+### Cómo está hecho
+
+- **Contrato `separa`** (Soroban): ofertas, garantías y pago de cada fecha.
+- **Contrato `fx-oracle`**: precio USD/PEN. Reflector solo publica PEN en mainnet, así que un bot (**feeder**) lo copia a testnet.
+- **Bot keeper**: liquida los pagos cuando vence cada fecha. Si se cae, cualquiera puede liquidar desde la web.
+- **Web** (Next.js): entrada con huella (passkeys) o billetera Stellar, sin pagar comisiones.
+
+Las garantías usan un USDC de prueba emitido por el propio proyecto.
+
+| Contrato en testnet | Dirección |
+|---|---|
+| `separa` | [`CBGPG4XL…PCBAT`](https://stellar.expert/explorer/testnet/contract/CBGPG4XLNWHMFLYX4YUYK6HJPFWGGH6PRJE5TPPL5X6XEMAB4N5PCBAT) |
+| `fx-oracle` | [`CCIPCOWE…C4WFKO3`](https://stellar.expert/explorer/testnet/contract/CCIPCOWEEQRJ5O3QURZL6KRIAUHAAFBXAWLUEDYJBFDBSAFCKC4WFKO3) |
+| USDC de prueba | [`CBKSQBC6…SQT4BBU`](https://stellar.expert/explorer/testnet/contract/CBKSQBC6I3C6PKXIG3SBRXRNZ6S2YI6S3Y3JLWAH2JEQ5EQMGSQT4BBU) |
+
+### Ejecutar en local
+
+Requisitos: Rust (target `wasm32v1-none`), `stellar` CLI, Node 24 y bun. Copia los `.env.example` de `services/` y `apps/web/`.
+
+Una terminal por servicio, desde la raíz del repo:
+
+```bash
+cd apps/web && npm run dev                            # web → http://localhost:3000
+cd services && bun run feeder                         # bot de precio
+cd services && KEEPER_INTERVAL_S=5 bun run keeper     # bot de pagos
+```
+
+Tests:
+
+```bash
+cargo test                  # contratos
+cd apps/web && npm test     # web
+```
+
+### Límites del prototipo
+
+- El administrador controla el precio del oráculo de testnet, y con eso cuánto paga cada uno. Para dinero real haría falta una multifirma y un feed de PEN nativo.
+- En la demo, cualquiera puede mover el precio desde la web. Hay que apagar ese modo antes de un despliegue público.
+- Falta revisar el encaje regulatorio de un contrato a plazo entre personas.

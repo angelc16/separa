@@ -1,0 +1,19 @@
+{
+  "name": "@separa/services",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "feeder": "bun run src/feeder.ts",
+    "keeper": "bun run src/keeper.ts",
+    "demo": "bun run src/demo-e2e.ts",
+    "seed": "bun run src/seed-offers.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.4.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.4",
+    "typescript": "^7.0.2"
+  }
+}

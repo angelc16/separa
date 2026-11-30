@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { DEMO_MODE, IDS, explorer, explorerAddress } from "@/lib/config";
 import { useAccount, useConfig, useNow, usePacts, useSpot, useTx } from "@/lib/hooks";
 import { apiMessage, useLang, useT } from "@/lib/i18n";
-import { COVER_LEVELS, type CoverPct, collateralForMove, rangeForMove, rate, toUnits, usd } from "@/lib/separa";
+import { COVER_LEVELS, type CoverPct, LOT_USD, collateralForMove, rangeForMove, rate, toUnits, usd } from "@/lib/separa";
 import { passkeysSupported } from "@/lib/passkey";
 import { addUsdcTrustline, call, fundWithFriendbot } from "@/lib/stellar";
 import { otherSide, useCase } from "./case";
@@ -241,7 +241,8 @@ export function Onboarding() {
   );
 }
 
-const DURATIONS = [60, 120, 600, 86_400, 604_800, 2_592_000];
+export const DEMO_PERIOD_S = 30;
+const DURATIONS = [30, 60, 600, 86_400, 604_800, 2_592_000];
 
 export function OfferForm() {
   const t = useT();
@@ -255,7 +256,7 @@ export function OfferForm() {
   const [kInput, setK] = useState<string | null>(null);
   const [notional, setNotional] = useState(1000);
   const [periods, setPeriods] = useState(3);
-  const [duration, setDuration] = useState(DEMO_MODE ? 60 : 2_592_000);
+  const [duration, setDuration] = useState(DEMO_MODE ? DEMO_PERIOD_S : 2_592_000);
   const [cover, setCover] = useState<CoverPct>(20);
 
   const k = kInput ?? (spot.data ? rate(spot.data.price).slice(0, 5) : "");
@@ -299,7 +300,7 @@ export function OfferForm() {
     t.offer.ok,
   );
 
-  const valid = kNum > 1 && notional > 0 && periods > 0 && collateral * 100 >= notional * minPct && !lacks;
+  const valid = kNum > 1 && notional > 0 && notional % LOT_USD === 0 && periods > 0 && collateral * 100 >= notional * minPct && !lacks;
 
   return (
     <Card title={t.offer.title} subtitle={t.offer.subtitle}>
@@ -307,8 +308,8 @@ export function OfferForm() {
         <Field label={t.offer.rate} hint={spot.data ? t.offer.today(rate(spot.data.price)) : undefined}>
           <input id="offer-rate" className={inputCls} inputMode="decimal" value={k} onChange={(e) => setK(e.target.value)} />
         </Field>
-        <Field label={t.offer.notional}>
-          <input id="offer-notional" className={inputCls} type="number" min={1} value={notional} onChange={(e) => setNotional(Number(e.target.value))} />
+        <Field label={t.offer.notional} hint={t.offer.lots(LOT_USD)}>
+          <input id="offer-notional" className={inputCls} type="number" min={LOT_USD} step={LOT_USD} value={notional} onChange={(e) => setNotional(Number(e.target.value))} />
         </Field>
         <Field label={t.offer.periods}>
           <input
@@ -405,7 +406,10 @@ function SummaryRow({ k, v }: { k: string; v: string }) {
 
 const SCRIPT = [3.6, 3.8, 3.45, 3.95, 3.7];
 
-const msToNextStep = () => 60_000 - (Date.now() % 60_000) + 10_000;
+// Un cambio de precio por periodo de demo, a mitad del periodo: así cae lejos de la fecha de pago
+// (los pagos van en la grilla común de múltiplos de 30 s) y el siguiente pago lo usa sin carreras.
+const STEP_MS = DEMO_PERIOD_S * 1000;
+const msToNextStep = () => STEP_MS - (Date.now() % STEP_MS) + STEP_MS / 2;
 
 export function DemoPanel() {
   const t = useT();

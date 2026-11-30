@@ -78,6 +78,20 @@ export function myCollateral(p: Pact, me?: string): bigint {
   return 0n;
 }
 
+/** Lote mínimo del contrato (`LOT`): las ofertas se crean y se toman en múltiplos de US$ 100. */
+export const LOT = 100n * USDC;
+export const LOT_USD = 100;
+
+export function lotOptions(notional: bigint): bigint[] {
+  const out: bigint[] = [];
+  for (let n = notional - (notional % LOT); n >= LOT; n -= LOT) out.push(n);
+  return out;
+}
+
+/** Garantía que deposita quien toma `notional` de la oferta (misma división entera que `take_offer`). */
+export const takeCollateral = (p: Pick<Pact, "notional" | "collateral">, notional: bigint) =>
+  notional === p.notional ? p.collateral : (p.collateral * notional) / p.notional;
+
 export const nextFixing = (p: Pact) => p.start + BigInt(p.settled + 1) * p.period_secs;
 
 export const oracleToRate = (price: bigint) => (price > 0n ? 10n ** 21n / price : 0n);

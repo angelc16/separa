@@ -1,11 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { IDS, explorer } from "@/lib/config";
 import { pactResult, useNow, usePactHistory, usePacts, useSpot, useTotalResult, useTx } from "@/lib/hooks";
 import {
   type Pact,
   coveredMove,
+  lotOptions,
   myCollateral,
   mySide,
   nextFixing,
@@ -14,6 +16,7 @@ import {
   periodPayout,
   rate,
   signedUsd,
+  takeCollateral,
   usd,
 } from "@/lib/separa";
 import { type Dict, useT } from "@/lib/i18n";
@@ -27,6 +30,7 @@ const toneOf = (v: bigint) => (v > 0n ? "text-good" : v < 0n ? "text-loss" : "te
 
 const fmtPeriod = (s: bigint, t: Dict) => {
   const n = Number(s);
+  if (n < 60) return t.common.sec(n);
   if (n < 3600) return t.common.min(Math.round(n / 60));
   if (n < 86_400) return t.common.hours(Math.round(n / 3600));
   return t.common.days(Math.round(n / 86_400));
@@ -51,8 +55,10 @@ export function Market() {
   const pacts = usePacts();
   const spot = useSpot();
   const now = useNow();
+  const [amounts, setAmounts] = useState<Record<string, bigint>>({});
   const take = useTx(
-    (id: bigint) => call(address!, IDS.separa, "take_offer", { taker: address, id }),
+    ({ id, notional }: { id: bigint; notional: bigint }) =>
+      call(address!, IDS.separa, "take_offer", { taker: address, id, notional }),
     t.market.ok,
   );
   const open = (pacts.data ?? []).filter((p) => p.status.tag === "Open" && (now === 0 || Number(p.expires_at) > now));
@@ -82,6 +88,8 @@ export function Market() {
         <ul className="space-y-2">
           {forMe.map((p, i) => {
             const mine = p.maker === address;
+            const lots = lotOptions(p.notional);
+            const amount = lots.includes(amounts[String(p.id)]) ? amounts[String(p.id)] : p.notional;
             const diff = spot.data ? Number(p.rate - spot.data.price) / 1e7 : null;
             return (
               <li
@@ -112,13 +120,34 @@ export function Market() {
                 {mine ? (
                   <Badge>{t.common.yourOffer}</Badge>
                 ) : (
-                  <Button
-                    variant={i === 0 ? "primary" : "ghost"}
-                    disabled={!!address && take.isPending}
-                    onClick={() => (address ? take.mutate(p.id) : void connect())}
-                  >
-                    {t.market.take}
-                  </Button>
+                  <div className="flex flex-col items-end gap-1">
+                    <div className="flex items-center gap-2">
+                      {lots.length > 1 && (
+                        <select
+                          aria-label={t.market.amount}
+                          className="rounded-lg border border-ink/15 bg-paper px-2 py-1.5 text-sm tabular-nums"
+                          value={String(amount)}
+                          onChange={(e) => setAmounts((a) => ({ ...a, [String(p.id)]: BigInt(e.target.value) }))}
+                        >
+                          {lots.map((n) => (
+                            <option key={String(n)} value={String(n)}>
+                              US$ {usd(n)}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                      <Button
+                        variant={i === 0 ? "primary" : "ghost"}
+                        disabled={!!address && take.isPending}
+                        onClick={() => (address ? take.mutate({ id: p.id, notional: amount }) : void connect())}
+                      >
+                        {t.market.take}
+                      </Button>
+                    </div>
+                    {amount !== p.notional && (
+                      <span className="text-xs text-muted tabular-nums">{t.market.deposit(usd(takeCollateral(p, amount)))}</span>
+                    )}
+                  </div>
                 )}
               </li>
             );

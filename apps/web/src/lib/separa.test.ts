@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { COVER_LEVELS, collateralForMove, coveredMove, rangeForMove } from "./separa.ts";
+import { COVER_LEVELS, LOT, USDC, collateralForMove, coveredMove, lotOptions, rangeForMove, takeCollateral } from "./separa.ts";
 
 test("collateralForMove: 12 pagos de $1,000 en los tres niveles", () => {
   assert.equal(collateralForMove(1000, 12, 10), 1334);
@@ -51,4 +51,16 @@ test("rangeForMove: rango simétrico sobre la tasa pactada", () => {
   const r = rangeForMove(3.7, 20);
   assert.equal(r.lo.toFixed(2), "2.96");
   assert.equal(r.hi.toFixed(2), "4.44");
+});
+
+test("lotOptions: de US$ 100 en 100 hasta el total de la oferta, el total primero", () => {
+  assert.deepEqual(lotOptions(300n * USDC), [300n * USDC, 200n * USDC, 100n * USDC]);
+  assert.deepEqual(lotOptions(LOT), [LOT]);
+  assert.deepEqual(lotOptions(0n), []);
+});
+
+test("takeCollateral: proporcional y redondeado hacia abajo, igual que el contrato", () => {
+  assert.equal(takeCollateral({ notional: 1000n * USDC, collateral: 150n * USDC }, 300n * USDC), 45n * USDC);
+  assert.equal(takeCollateral({ notional: 700n * USDC, collateral: 100n * USDC + 1n }, 100n * USDC), 142_857_143n);
+  assert.equal(takeCollateral({ notional: 700n * USDC, collateral: 100n * USDC }, 700n * USDC), 100n * USDC);
 });

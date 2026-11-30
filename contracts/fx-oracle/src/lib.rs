@@ -1,8 +1,8 @@
 #![no_std]
 
 use soroban_sdk::{
-    contract, contracterror, contractimpl, contracttype, panic_with_error, Address, Env, Symbol,
-    Vec,
+    contract, contracterror, contractimpl, contracttype, panic_with_error, Address, BytesN,
+    ContractExecutable, Env, Symbol, Vec,
 };
 
 const DAY_LEDGERS: u32 = 17_280;
@@ -194,6 +194,12 @@ impl FxOracle {
 
     pub fn admin(env: Env) -> Address {
         admin(&env)
+    }
+
+    pub fn upgrade(env: Env, new_wasm_hash: BytesN<32>) {
+        admin(&env).require_auth();
+        env.deployer()
+            .update_current_contract(ContractExecutable::Wasm(new_wasm_hash));
     }
 }
 

@@ -2,7 +2,7 @@
 
 use soroban_sdk::{
     contract, contractclient, contracterror, contractevent, contractimpl, contracttype,
-    panic_with_error, token, Address, Env, Symbol, Vec,
+    panic_with_error, token, Address, BytesN, ContractExecutable, Env, Symbol, Vec,
 };
 
 pub const RATE_DECIMALS: u32 = 7;
@@ -10,6 +10,8 @@ const DAY_LEDGERS: u32 = 17_280;
 const TTL_BUMP: u32 = 60 * DAY_LEDGERS;
 const TTL_THRESHOLD: u32 = TTL_BUMP - 7 * DAY_LEDGERS;
 const MAX_PAGE: u32 = 50;
+/// Montos en lotes de US$ 100 (USDC con 7 decimales) para que las ofertas se puedan partir.
+pub const LOT: i128 = 100 * 10_000_000;
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -51,6 +53,7 @@ pub enum Error {
     NotMaker = 11,
     NothingDue = 12,
     NoPrice = 13,
+    NotExpired = 14,
 }
 
 #[contracttype]
@@ -246,6 +249,31 @@ fn fixing_price(env: &Env, fixing: u64) -> i128 {
     sum / n
 }
 
+fn close_offer(env: &Env, p: &mut Pact) {
+    if p.status != Status::Open {
+        panic_with_error!(env, Error::NotOpen);
+    }
+    token(env).transfer(&env.current_contract_address(), &p.maker, &p.maker_collateral);
+    p.maker_collateral = 0;
+    p.status = Status::Cancelled;
+    save(env, p);
+    OfferCancelled { id: p.id }.publish(env);
+}
+
+/// Primer instante de la grilla común (múltiplos de `period_secs`) en o después de `now`.
+fn grid_start(now: u64, period_secs: u64) -> u64 {
+    match now % period_secs {
+        0 => now,
+        r => now + (period_secs - r),
+    }
+}
+
+fn next_id(env: &Env) -> u64 {
+    let id: u64 = env.storage().instance().get(&Key::NextId).unwrap();
+    env.storage().instance().set(&Key::NextId, &(id + 1));
+    id
+}
+
 fn finish(env: &Env, p: &mut Pact) {
     let t = token(env);
     let me = env.current_contract_address();
@@ -301,7 +329,7 @@ impl Separa {
         maker.require_auth();
         require_not_paused(&env);
         let c = cfg(&env);
-        if notional <= 0 {
+        if notional <= 0 || notional % LOT != 0 {
             panic_with_error!(&env, Error::InvalidAmount);
         }
         if rate <= 0 {
@@ -316,8 +344,7 @@ impl Separa {
 
         token(&env).transfer(&maker, env.current_contract_address(), &collateral);
 
-        let id: u64 = env.storage().instance().get(&Key::NextId).unwrap();
-        env.storage().instance().set(&Key::NextId, &(id + 1));
+        let id = next_id(&env);
         let now = env.ledger().timestamp();
         let pact = Pact {
             id,
@@ -356,42 +383,69 @@ impl Separa {
         if p.maker != maker {
             panic_with_error!(&env, Error::NotMaker);
         }
-        if p.status != Status::Open {
-            panic_with_error!(&env, Error::NotOpen);
-        }
-        token(&env).transfer(&env.current_contract_address(), &maker, &p.maker_collateral);
-        p.maker_collateral = 0;
-        p.status = Status::Cancelled;
-        save(&env, &p);
-        OfferCancelled { id }.publish(&env);
+        close_offer(&env, &mut p);
     }
 
-    pub fn take_offer(env: Env, taker: Address, id: u64) {
+    /// Cualquiera (el keeper) puede cerrar una oferta vencida; la garantía vuelve al maker.
+    pub fn expire_offer(env: Env, id: u64) {
+        let mut p = load(&env, id);
+        if p.status == Status::Open && env.ledger().timestamp() < p.expires_at {
+            panic_with_error!(&env, Error::NotExpired);
+        }
+        close_offer(&env, &mut p);
+    }
+
+    /// Toma `notional` dólares de la oferta (en lotes). Si es todo, la oferta pasa a ser el pacto;
+    /// si es una parte, nace un pacto nuevo con la garantía proporcional y la oferta sigue con el saldo.
+    pub fn take_offer(env: Env, taker: Address, id: u64, notional: i128) -> u64 {
         taker.require_auth();
         require_not_paused(&env);
-        let mut p = load(&env, id);
-        if p.status != Status::Open {
+        let mut offer = load(&env, id);
+        if offer.status != Status::Open {
             panic_with_error!(&env, Error::NotOpen);
         }
         let now = env.ledger().timestamp();
-        if now >= p.expires_at {
+        if now >= offer.expires_at {
             panic_with_error!(&env, Error::OfferExpired);
         }
-        if taker == p.maker {
+        if taker == offer.maker {
             panic_with_error!(&env, Error::SelfMatch);
         }
-        token(&env).transfer(&taker, env.current_contract_address(), &p.collateral);
-        p.taker = Some(taker.clone());
-        p.taker_collateral = p.collateral;
-        p.start = now;
-        p.status = Status::Active;
-        save(&env, &p);
+        if notional <= 0 || notional % LOT != 0 || notional > offer.notional {
+            panic_with_error!(&env, Error::InvalidAmount);
+        }
+
+        let mut pact = if notional == offer.notional {
+            offer
+        } else {
+            let share = offer.collateral * notional / offer.notional;
+            offer.notional -= notional;
+            offer.collateral -= share;
+            offer.maker_collateral -= share;
+            save(&env, &offer);
+            Pact {
+                id: next_id(&env),
+                notional,
+                collateral: share,
+                maker_collateral: share,
+                created_at: now,
+                ..offer
+            }
+        };
+        token(&env).transfer(&taker, env.current_contract_address(), &pact.collateral);
+        pact.taker = Some(taker.clone());
+        pact.taker_collateral = pact.collateral;
+        pact.start = grid_start(now, pact.period_secs);
+        pact.status = Status::Active;
+        save(&env, &pact);
+        bump_instance(&env);
         PactMatched {
-            id,
+            id: pact.id,
             taker,
-            start: now,
+            start: pact.start,
         }
         .publish(&env);
+        pact.id
     }
 
     pub fn settle(env: Env, id: u64) -> u32 {
@@ -537,6 +591,12 @@ impl Separa {
         env.storage().instance().set(&Key::Oracle, &oracle);
         env.storage().instance().set(&Key::OracleAsset, &asset);
         bump_instance(&env);
+    }
+
+    pub fn upgrade(env: Env, new_wasm_hash: BytesN<32>) {
+        admin(&env).require_auth();
+        env.deployer()
+            .update_current_contract(ContractExecutable::Wasm(new_wasm_hash));
     }
 }
 

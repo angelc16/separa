@@ -1,7 +1,7 @@
 extern crate std;
 
 use super::*;
-use soroban_sdk::{testutils::Address as _, testutils::Ledger, vec, Env};
+use soroban_sdk::{testutils::Address as _, testutils::Ledger, vec, BytesN, Env};
 
 fn setup() -> (Env, FxOracleClient<'static>, Asset) {
     let env = Env::default();
@@ -68,4 +68,11 @@ fn override_roundtrip() {
     assert_eq!(o.get_override(&pen), Some(25));
     o.set_override(&pen, &None);
     assert_eq!(o.get_override(&pen), None);
+}
+
+#[test]
+fn upgrade_requires_admin() {
+    let (env, o, _pen) = setup();
+    env.set_auths(&[]);
+    assert!(o.try_upgrade(&BytesN::from_array(&env, &[0u8; 32])).is_err());
 }

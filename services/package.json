@@ -7,7 +7,8 @@
     "keeper": "bun run src/keeper.ts",
     "demo": "bun run src/demo-e2e.ts",
     "seed": "bun run src/seed-offers.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.4.0"

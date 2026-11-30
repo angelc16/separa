@@ -10,20 +10,21 @@ import {
   ledgerTime,
   log,
 } from "./config";
+import { type Published, shouldPublish } from "./feeder-policy";
 import { repeatEvery, runOnce } from "./loop";
 
 const INTERVAL_S = Number(process.env.FEEDER_INTERVAL_S ?? 60);
 const MAX_SOURCE_AGE_S = Number(process.env.FEEDER_MAX_SOURCE_AGE_S ?? 1800);
 const HEARTBEAT_S = Number(process.env.FEEDER_HEARTBEAT_S ?? 300);
+const OVERRIDE_REFRESH_S = Number(process.env.FEEDER_OVERRIDE_REFRESH_S ?? 600);
 
 type PriceData = { price: bigint; timestamp: bigint };
-type Published = { price: bigint; at: number };
 
-let lastPublished: Published | null = null;
+type Quote = { price: bigint; source: "override" | "reflector"; label: string };
 
-async function readSourcePrice(oracle: DynClient): Promise<{ price: bigint; source: string } | null> {
+async function readSourcePrice(oracle: DynClient): Promise<Quote | null> {
   const override = (await oracle.get_override({ asset: PEN })).result as bigint | undefined;
-  if (override != null) return { price: override, source: "override" };
+  if (override != null) return { price: override, source: "override", label: "override" };
 
   const reflector = await client(MAINNET.reflectorFx, MAINNET);
   const quote = (await reflector.lastprice({ asset: PEN })).result as PriceData | undefined;
@@ -34,7 +35,7 @@ async function readSourcePrice(oracle: DynClient): Promise<{ price: bigint; sour
     log("feeder", `precio de mainnet viejo (${age}s); no publico`);
     return null;
   }
-  return { price: quote.price, source: `reflector-mainnet@${quote.timestamp}` };
+  return { price: quote.price, source: "reflector", label: `reflector-mainnet@${quote.timestamp}` };
 }
 
 async function readPublishedPrice(oracle: DynClient): Promise<Published | null> {
@@ -47,15 +48,22 @@ async function publishPrice() {
   const quote = await readSourcePrice(oracle);
   if (!quote) return;
 
-  lastPublished ??= await readPublishedPrice(oracle);
+  // Siempre desde la cadena: la web también publica precios (modo demo).
+  const onchain = await readPublishedPrice(oracle);
   const now = await ledgerTime(TESTNET);
-  const unchanged = lastPublished?.price === quote.price && now - lastPublished.at < HEARTBEAT_S;
-  if (unchanged && !runOnce) return;
+  const publish = shouldPublish({
+    source: quote.source,
+    price: quote.price,
+    onchain,
+    now,
+    heartbeatS: HEARTBEAT_S,
+    overrideRefreshS: OVERRIDE_REFRESH_S,
+  });
+  if (!publish && !runOnce) return;
 
   const timestamp = now - 5;
   await (await oracle.set_price({ asset: PEN, price: quote.price, timestamp: BigInt(timestamp) })).signAndSend();
-  lastPublished = { price: quote.price, at: timestamp };
-  log("feeder", `PEN/USD ${fromOraclePrice(quote.price).toFixed(4)} (${quote.source}) @ ${timestamp}`);
+  log("feeder", `PEN/USD ${fromOraclePrice(quote.price).toFixed(4)} (${quote.label}) @ ${timestamp}`);
 }
 
 export const runFeeder = () => repeatEvery("feeder", INTERVAL_S, publishPrice);

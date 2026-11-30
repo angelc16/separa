@@ -177,6 +177,7 @@ export const en: Dict = {
     paymentsLabel: "Payments",
     rangeLabel: "Covers you between",
     todayLabel: "Dollar today",
+    todaySame: (spot: string) => `S/ ${spot} (same)`,
     todayV: (spot: string, d: string, above: boolean) => `S/ ${spot} (${above ? "+" : "−"}${d})`,
     depositLabel: "You deposit as collateral",
     maxLossLabel: "The most you can lose",

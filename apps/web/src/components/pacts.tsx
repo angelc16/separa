@@ -241,7 +241,11 @@ function TakeSheet({
           {spot !== undefined && diff !== null && (
             <SheetRow
               k={t.market.todayLabel}
-              v={t.market.todayV(rate(spot), (Math.abs(Number(diff)) / 1e7).toFixed(3), diff >= 0n)}
+              v={
+                Math.abs(Number(diff)) < 5_000
+                  ? t.market.todaySame(rate(spot))
+                  : t.market.todayV(rate(spot), (Math.abs(Number(diff)) / 1e7).toFixed(3), diff >= 0n)
+              }
             />
           )}
           <div className="border-t border-ink/10 pt-2" />

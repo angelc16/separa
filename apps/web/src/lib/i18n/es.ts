@@ -175,6 +175,7 @@ export const es = {
     paymentsLabel: "Pagos",
     rangeLabel: "Te cubre entre",
     todayLabel: "Dólar hoy",
+    todaySame: (spot: string) => `S/ ${spot} (igual)`,
     todayV: (spot: string, d: string, above: boolean) => `S/ ${spot} (${above ? "+" : "−"}${d})`,
     depositLabel: "Depositas de garantía",
     maxLossLabel: "Lo máximo que puedes perder",

@@ -7,7 +7,18 @@ const INTERVAL_S = Number(process.env.KEEPER_INTERVAL_S ?? 15);
 async function settleDuePacts() {
   const separa = await client(CONTRACTS.separa, TESTNET, adminKeypair());
   const now = BigInt(await ledgerTime(TESTNET));
-  const due = (await listPacts(separa)).filter((p) => p.status.tag === "Active" && nextFixing(p) <= now);
+  const pacts = await listPacts(separa);
+
+  for (const offer of pacts.filter((p) => p.status.tag === "Open" && p.expires_at <= now)) {
+    try {
+      await (await separa.expire_offer({ id: offer.id })).signAndSend();
+      log("keeper", `oferta #${offer.id} vencida: garantía devuelta`);
+    } catch (e) {
+      log("keeper", `oferta #${offer.id}: no se pudo cerrar →`, (e as Error).message.split("\n")[0]);
+    }
+  }
+
+  const due = pacts.filter((p) => p.status.tag === "Active" && nextFixing(p) <= now);
 
   for (const pact of due) {
     try {

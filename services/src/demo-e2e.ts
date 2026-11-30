@@ -2,7 +2,7 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { CONTRACTS, PEN, TESTNET, USDC_UNIT, adminKeypair, client, ledgerTime, log, toOraclePrice } from "./config";
 import { ensureFunded } from "./onboarding";
 
-const PERIOD_SECS = 120n;
+const PERIOD_SECS = 30n;
 
 async function newUser(name: string): Promise<Keypair> {
   const kp = Keypair.random();
@@ -49,7 +49,7 @@ const id = (await offer.signAndSend()).result as bigint;
 log("demo", `oferta #${id} creada`);
 
 const asJuan = await client(CONTRACTS.separa, TESTNET, juan);
-await (await asJuan.take_offer({ taker: juan.publicKey(), id })).signAndSend();
+await (await asJuan.take_offer({ taker: juan.publicKey(), id, notional: 1_000n * USDC_UNIT })).signAndSend();
 const { start } = (await asJuan.get_pact({ id })).result as { start: bigint };
 log("demo", `pacto #${id} activo, inicio ${start}`);
 

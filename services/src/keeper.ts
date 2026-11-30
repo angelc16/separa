@@ -1,11 +1,12 @@
-import { CONTRACTS, TESTNET, adminKeypair, client, ledgerTime, log } from "./config";
+import { CONTRACTS, TESTNET, client, keeperKeypair, ledgerTime, log } from "./config";
+import { friendbot } from "./onboarding";
 import { repeatEvery } from "./loop";
 import { listPacts, nextFixing } from "./pacts";
 
 const INTERVAL_S = Number(process.env.KEEPER_INTERVAL_S ?? 15);
 
 async function settleDuePacts() {
-  const separa = await client(CONTRACTS.separa, TESTNET, adminKeypair());
+  const separa = await client(CONTRACTS.separa, TESTNET, keeperKeypair());
   const now = BigInt(await ledgerTime(TESTNET));
   const pacts = await listPacts(separa);
 
@@ -30,6 +31,11 @@ async function settleDuePacts() {
   }
 }
 
-export const runKeeper = () => repeatEvery("keeper", INTERVAL_S, settleDuePacts);
+export async function runKeeper() {
+  const keeper = keeperKeypair();
+  await friendbot(keeper.publicKey());
+  log("keeper", `cuenta ${keeper.publicKey()}`);
+  return repeatEvery("keeper", INTERVAL_S, settleDuePacts);
+}
 
 if (import.meta.main) await runKeeper();

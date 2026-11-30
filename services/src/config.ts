@@ -1,4 +1,4 @@
-import { Keypair, Networks, contract, rpc } from "@stellar/stellar-sdk";
+import { Keypair, Networks, contract, hash, rpc } from "@stellar/stellar-sdk";
 
 function env(name: string, fallback?: string): string {
   const v = process.env[name] ?? fallback;
@@ -32,6 +32,11 @@ export const fromOraclePrice = (price: bigint) => 1e14 / Number(price);
 
 export function adminKeypair(): Keypair {
   return Keypair.fromSecret(env("SEPARA_ADMIN_SECRET"));
+}
+
+/** Cuenta propia del keeper (derivada del admin): así no choca por número de secuencia con el feeder. */
+export function keeperKeypair(): Keypair {
+  return Keypair.fromRawEd25519Seed(hash(Buffer.from(`separa-keeper:${adminKeypair().secret()}`)));
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { DEMO_MODE, IDS, explorer, explorerAddress } from "@/lib/config";
-import { useAccount, useConfig, useNow, usePacts, useSpot, useTx } from "@/lib/hooks";
+import { useAccount, useConfig, useFaucet, useNow, usePacts, useSpot, useTx } from "@/lib/hooks";
 import { apiMessage, useLang, useT } from "@/lib/i18n";
 import { COVER_LEVELS, type CoverPct, LOT_USD, collateralForMove, rangeForMove, rate, toUnits, usd } from "@/lib/separa";
 import { passkeysSupported } from "@/lib/passkey";
@@ -37,7 +37,7 @@ export function Header() {
           {address ? (
             <div className="inline-flex min-w-0 items-center rounded-full border border-wall-muted/40 text-sm">
               <a
-                className="flex min-w-0 items-baseline gap-2 whitespace-nowrap py-1.5 pl-3 pr-2.5 hover:underline"
+                className="flex min-w-0 items-baseline gap-2 whitespace-nowrap py-2.5 pl-3 pr-2.5 hover:underline"
                 href={explorerAddress(address)}
                 target="_blank"
                 title={address}
@@ -54,7 +54,7 @@ export function Header() {
               </a>
               <button
                 type="button"
-                className="grid size-8 place-items-center rounded-full border-l border-wall-muted/40 hover:bg-wall-ink/10"
+                className="grid size-10 place-items-center rounded-full border-l border-wall-muted/40 hover:bg-wall-ink/10"
                 onClick={disconnect}
                 title={t.header.disconnect}
                 aria-label={t.header.disconnect}
@@ -69,8 +69,8 @@ export function Header() {
           )}
         </div>
       </div>
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-4 pb-7 pt-2 sm:px-6">
-        <h1 className="font-title text-4xl uppercase leading-none sm:text-5xl">{t.header.title}</h1>
+      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-4 pb-5 pt-1 sm:px-6 sm:pb-7 sm:pt-2">
+        <h1 className="font-title text-3xl uppercase leading-none sm:text-5xl">{t.header.title}</h1>
         <p className="text-sm text-wall-muted">{t.common.testnetBadge}</p>
       </div>
     </header>
@@ -108,7 +108,7 @@ export function SpotCard() {
       </div>
       <p className="mt-3 text-xs text-muted">
         {t.spot.note}{" "}
-        <a className="inline-flex items-center gap-0.5 underline" href={explorer("contract", IDS.oracle)} target="_blank">
+        <a className="-my-3 inline-flex items-center gap-0.5 py-3 underline" href={explorer("contract", IDS.oracle)} target="_blank">
           {t.spot.seeOracle} <ExternalLink size={11} />
         </a>
       </p>
@@ -162,11 +162,7 @@ export function Onboarding() {
   const acc = useAccount(address);
   const fund = useTx(() => fundWithFriendbot(address!), t.onboarding.okXlm);
   const trust = useTx(() => addUsdcTrustline(address!), t.onboarding.okTrust);
-  const faucet = useTx(async () => {
-    const r = await fetch("/api/faucet", { method: "POST", body: JSON.stringify({ address }) });
-    const j = await r.json().catch(() => null);
-    if (!r.ok) throw new Error(apiMessage(j, t));
-  }, t.onboarding.okUsdc);
+  const faucet = useFaucet(address);
 
   const a = acc.data;
   const enter = {
@@ -182,8 +178,8 @@ export function Onboarding() {
     done: !!address && (a?.usdc ?? 0) >= 100,
     label: t.onboarding.usdc,
     action: (
-      <Button disabled={faucet.isPending} onClick={() => faucet.mutate(undefined)}>
-        <Droplets size={14} /> {t.onboarding.usdcBtn}
+      <Button loading={faucet.isPending} onClick={() => faucet.mutate(undefined)}>
+        {!faucet.isPending && <Droplets size={14} />} {t.onboarding.usdcBtn}
       </Button>
     ),
   };
@@ -245,7 +241,15 @@ export function Onboarding() {
                 </span>
                 {s.label}
               </span>
-              {active ? s.action : s.done ? <span className="text-xs">{t.onboarding.done}</span> : null}
+              {active ? (
+                s.action
+              ) : s.done && i === 0 && address ? (
+                <a className="-my-2 inline-flex items-center gap-1 py-2 text-xs underline underline-offset-4" href={explorerAddress(address)} target="_blank">
+                  {t.onboarding.account(short(address))} <ExternalLink size={11} />
+                </a>
+              ) : s.done ? (
+                <span className="text-xs">{t.onboarding.done}</span>
+              ) : null}
             </li>
           );
         })}
@@ -254,6 +258,8 @@ export function Onboarding() {
     </section>
   );
 }
+
+const stepCls = "grid w-11 shrink-0 place-items-center rounded-xl border border-ink/20 text-lg hover:bg-ink/5";
 
 export const DEMO_PERIOD_S = 30;
 const DURATIONS = [30, 60, 600, 86_400, 604_800, 2_592_000];
@@ -314,7 +320,19 @@ export function OfferForm() {
     t.offer.ok,
   );
 
-  const valid = kNum > 1 && notional > 0 && notional % LOT_USD === 0 && periods > 0 && collateral * 100 >= notional * minPct && !lacks;
+  const maxPeriods = cfg.data?.max_periods ?? 36;
+  const whyNot =
+    !(kNum > 1)
+      ? t.offer.whyDisabled.rate
+      : !(notional > 0) || notional % LOT_USD !== 0
+        ? t.offer.whyDisabled.lots(LOT_USD)
+        : !(periods >= 1 && periods <= maxPeriods)
+          ? t.offer.whyDisabled.periods(maxPeriods)
+          : collateral * 100 < notional * minPct
+            ? t.offer.whyDisabled.min(minPct)
+            : null;
+  const valid = !whyNot && !lacks;
+  const stepNotional = (d: number) => setNotional((n) => Math.max(LOT_USD, Math.round(n / LOT_USD) * LOT_USD + d));
 
   return (
     <Card title={t.offer.title} subtitle={t.offer.subtitle}>
@@ -322,9 +340,28 @@ export function OfferForm() {
         <Field label={t.offer.rate} hint={spot.data ? t.offer.today(rate(spot.data.price)) : undefined}>
           <input id="offer-rate" className={inputCls} inputMode="decimal" value={k} onChange={(e) => setK(e.target.value)} />
         </Field>
-        <Field label={t.offer.notional} hint={t.offer.lots(LOT_USD)}>
-          <input id="offer-notional" className={inputCls} type="number" min={LOT_USD} step={LOT_USD} value={notional} onChange={(e) => setNotional(Number(e.target.value))} />
-        </Field>
+        <div className="col-span-2 sm:col-span-1">
+          <Field label={t.offer.notional} hint={t.offer.lots(LOT_USD)}>
+            <div className="flex items-stretch gap-1">
+              <button type="button" aria-label={`− ${LOT_USD}`} className={stepCls} onClick={() => stepNotional(-LOT_USD)}>
+                −
+              </button>
+              <input
+                id="offer-notional"
+                className={clsx(inputCls, "min-w-0 text-center")}
+                type="number"
+                inputMode="numeric"
+                min={LOT_USD}
+                step={LOT_USD}
+                value={notional}
+                onChange={(e) => setNotional(Number(e.target.value))}
+              />
+              <button type="button" aria-label={`+ ${LOT_USD}`} className={stepCls} onClick={() => stepNotional(LOT_USD)}>
+                +
+              </button>
+            </div>
+          </Field>
+        </div>
         <Field label={t.offer.periods}>
           <input
             id="offer-periods"
@@ -380,7 +417,10 @@ export function OfferForm() {
           })}
         </div>
         <p className="mt-2 text-sm">{t.offer.maxLoss(amt)}</p>
-        <p className="mt-1 text-xs text-muted">{t.offer.coverageEnd}</p>
+        <details className="mt-1 text-sm text-muted">
+          <summary className="-my-2 cursor-pointer py-2 underline underline-offset-4">{t.offer.coverageEndQ}</summary>
+          <p className="mt-1">{t.offer.coverageEnd}</p>
+        </details>
         {lacks && (
           <p className="mt-2 rounded-xl bg-loss/10 px-3 py-2 text-sm text-loss" role="alert">
             {t.offer.notEnough(amt, acc.data!.usdc.toLocaleString(t.locale, { maximumFractionDigits: 2 }))}
@@ -391,7 +431,6 @@ export function OfferForm() {
       <div className="mt-4">
         <p className="text-sm font-semibold">{t.offer.summaryTitle}</p>
         <dl className="mt-2 grid gap-1.5 text-sm">
-          <SummaryRow k={t.offer.sDeposit} v={`${amt} USDC`} />
           <SummaryRow k={t.offer.sPayments} v={t.offer.sPaymentsV(periods, t.offer.durations[duration])} />
           <SummaryRow k={t.offer.sStart} v={t.offer.sStartV} />
           <SummaryRow k={t.offer.sCancel} v={t.offer.sCancelV} />
@@ -405,6 +444,11 @@ export function OfferForm() {
       >
         {address ? t.offer.publish(amt) : t.offer.connectFirst}
       </Button>
+      {address && whyNot && (
+        <p className="mt-2 text-sm text-loss" role="status">
+          {whyNot}
+        </p>
+      )}
     </Card>
   );
 }
@@ -412,8 +456,8 @@ export function OfferForm() {
 function SummaryRow({ k, v }: { k: string; v: string }) {
   return (
     <div className="flex justify-between gap-4">
-      <dt className="text-muted">{k}</dt>
-      <dd className="text-right font-medium tabular-nums">{v}</dd>
+      <dt className="shrink-0 text-muted">{k}</dt>
+      <dd className="min-w-0 text-right font-medium tabular-nums">{v}</dd>
     </div>
   );
 }

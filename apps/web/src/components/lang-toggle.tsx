@@ -16,7 +16,7 @@ export function LangToggle({ tone = "dark", className = "" }: { tone?: "dark" | 
           type="button"
           aria-pressed={lang === l}
           onClick={() => setLang(l)}
-          className="rounded-full px-2.5 py-1 uppercase transition-colors"
+          className="min-h-9 min-w-10 rounded-full px-2.5 uppercase transition-colors"
         >
           {l}
         </button>

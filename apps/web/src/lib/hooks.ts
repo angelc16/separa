@@ -4,7 +4,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { IDS } from "./config";
-import { useT } from "./i18n";
+import { apiMessage, useT } from "./i18n";
 import { type Config, type Pact, myCollateral, mySide, payoutFor } from "./separa";
 import { type Settlement, accountInfo, humanError, pactHistory, read } from "./stellar";
 
@@ -114,4 +114,14 @@ export function useNow() {
     };
   }, []);
   return now;
+}
+
+/** USDC de prueba desde el faucet del servidor (mismo flujo que el onboarding). */
+export function useFaucet(address: string | null) {
+  const t = useT();
+  return useTx(async () => {
+    const r = await fetch("/api/faucet", { method: "POST", body: JSON.stringify({ address }) });
+    const j = await r.json().catch(() => null);
+    if (!r.ok) throw new Error(apiMessage(j, t));
+  }, t.onboarding.okUsdc);
 }

@@ -8,15 +8,16 @@ export default function Home() {
       <Header />
       <main className="mx-auto w-full max-w-6xl space-y-5 px-4 py-8 sm:px-6 sm:py-10">
         <Onboarding />
-        <MyPacts />
+        <MyPacts slot="active" />
         <CaseSwitch />
-        <div className="grid items-start gap-5 lg:grid-cols-[1.25fr_1fr]">
-          <div className="space-y-5">
-            <Market />
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+          <div className="min-w-0 space-y-5">
             <SpotCard />
+            <Market />
           </div>
           <OfferForm />
         </div>
+        <MyPacts slot="empty" />
         <DemoPanel />
       </main>
       <AppFooter />

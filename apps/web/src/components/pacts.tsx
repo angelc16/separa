@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { IDS, explorer } from "@/lib/config";
-import { pactResult, useNow, usePactHistory, usePacts, useSpot, useTotalResult, useTx } from "@/lib/hooks";
+import { pactResult, useAccount, useFaucet, useNow, usePactHistory, usePacts, useSpot, useTotalResult, useTx } from "@/lib/hooks";
 import {
   type Pact,
   coveredMove,
@@ -14,6 +14,7 @@ import {
   oracleToRate,
   payoutFor,
   periodPayout,
+  rangeForMove,
   rate,
   signedUsd,
   takeCollateral,
@@ -56,7 +57,9 @@ export function Market() {
   const pacts = usePacts();
   const spot = useSpot();
   const now = useNow();
+  const acc = useAccount(address);
   const [taking, setTaking] = useState<Pact | null>(null);
+  const funded = !address || (acc.data?.usdc ?? 0) >= 100;
   const take = useTx(
     ({ id, notional }: { id: bigint; notional: bigint }) =>
       call(address!, IDS.separa, "take_offer", { taker: address, id, notional }),
@@ -109,7 +112,7 @@ export function Market() {
                 ) : (
                   <Button
                     className="shrink-0"
-                    variant={i === 0 ? "primary" : "ghost"}
+                    variant={i === 0 && funded ? "primary" : "ghost"}
                     onClick={() => (address ? setTaking(p) : void connect())}
                   >
                     {t.market.take}
@@ -165,38 +168,47 @@ function TakeSheet({
   onConfirm: (notional: bigint) => void;
 }) {
   const t = useT();
+  const { address } = useWallet();
+  const { side } = useCase();
+  const acc = useAccount(address);
+  const faucet = useFaucet(address);
   const ref = useRef<HTMLDialogElement>(null);
   const lots = lotOptions(offer.notional);
-  const [amount, setAmount] = useState(offer.notional);
+  const balance = acc.data ? BigInt(Math.floor(acc.data.usdc * 1e7)) : null;
+  const fits = (n: bigint) => balance === null || takeCollateral(offer, n) <= balance;
+  const affordable = lots.filter(fits);
+  const [picked, setPicked] = useState<bigint | null>(null);
+  const amount = picked ?? affordable[0] ?? offer.notional;
+  const deposit = takeCollateral(offer, amount);
+  const canPay = fits(amount);
+  const busy = pending || faucet.isPending;
 
   useEffect(() => {
     const d = ref.current;
     if (d && !d.open) d.showModal();
   }, []);
 
+  const diff = spot !== undefined ? offer.rate - spot : null;
+
   return (
     <dialog
       ref={ref}
       aria-labelledby="take-title"
       onClose={onClose}
-      onCancel={(e) => pending && e.preventDefault()}
-      onClick={(e) => e.target === ref.current && !pending && ref.current.close()}
-      className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-2xl bg-paper p-0 text-ink backdrop:bg-ink/50"
+      onCancel={(e) => busy && e.preventDefault()}
+      onClick={(e) => e.target === ref.current && !busy && ref.current.close()}
+      className="mx-auto mb-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-2xl bg-paper p-0 text-ink backdrop:bg-ink/50 sm:m-auto sm:w-[min(28rem,calc(100vw-2rem))] sm:rounded-2xl"
     >
-      <div className="p-6">
-        <h2 id="take-title" className="font-title text-2xl leading-tight">
+      <div className="p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <h2 id="take-title" className="font-title text-2xl leading-tight tabular-nums">
           {t.market.takeTitle(rate(offer.rate))}
         </h2>
-        <p className="mt-1 text-sm text-muted tabular-nums">
-          {t.market.payments(offer.periods, fmtPeriod(offer.period_secs, t))} · {t.market.covers(coverPct(offer))}
-          {spot !== undefined &&
-            ` · ${t.market.vsToday(`${offer.rate >= spot ? "+" : "−"}${(Math.abs(Number(offer.rate - spot)) / 1e7).toFixed(3)}`)}`}
-        </p>
+        <p className="mt-1 text-sm text-muted">{t.side.hint[side]}</p>
 
         {lots.length > 1 && (
           <fieldset className="mt-5">
             <legend className="text-sm font-semibold">{t.market.amount}</legend>
-            <div className="mt-2 grid grid-cols-4 gap-2">
+            <div className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-2">
               {lots
                 .slice()
                 .reverse()
@@ -205,9 +217,9 @@ function TakeSheet({
                     key={String(n)}
                     type="button"
                     aria-pressed={n === amount}
-                    disabled={pending}
-                    onClick={() => setAmount(n)}
-                    className="rounded-lg border border-ink/20 py-2 text-sm font-semibold tabular-nums transition aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-sand"
+                    disabled={busy || !fits(n)}
+                    onClick={() => setPicked(n)}
+                    className="min-h-11 rounded-lg border border-ink/20 text-sm font-semibold tabular-nums transition disabled:opacity-35 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-sand"
                   >
                     {usdShort(n)}
                   </button>
@@ -216,31 +228,66 @@ function TakeSheet({
           </fieldset>
         )}
 
-        <dl className="mt-5 space-y-1.5 rounded-xl bg-sand p-4 text-sm">
-          <div className="flex justify-between gap-3">
-            <dt className="text-muted">{t.market.perPaymentLabel}</dt>
-            <dd className="font-semibold tabular-nums">US$ {usdShort(amount)}</dd>
-          </div>
-          <div className="flex justify-between gap-3">
-            <dt className="text-muted">{t.market.depositLabel}</dt>
-            <dd className="font-semibold tabular-nums">US$ {usdShort(takeCollateral(offer, amount))}</dd>
-          </div>
+        <dl className="mt-5 space-y-2 rounded-xl bg-sand p-4 text-sm">
+          <SheetRow k={t.market.perPaymentLabel} v={`US$ ${usdShort(amount)}`} />
+          <SheetRow k={t.market.paymentsLabel} v={t.market.payments(offer.periods, fmtPeriod(offer.period_secs, t))} />
+          <SheetRow
+            k={t.market.rangeLabel}
+            v={(() => {
+              const r = rangeForMove(Number(offer.rate) / 1e7, coverPct(offer));
+              return `S/ ${r.lo.toFixed(2)} – ${r.hi.toFixed(2)}`;
+            })()}
+          />
+          {spot !== undefined && diff !== null && (
+            <SheetRow
+              k={t.market.todayLabel}
+              v={t.market.todayV(rate(spot), (Math.abs(Number(diff)) / 1e7).toFixed(3), diff >= 0n)}
+            />
+          )}
+          <div className="border-t border-ink/10 pt-2" />
+          <SheetRow k={t.market.depositLabel} v={`${usdShort(deposit)} USDC`} strong />
+          <SheetRow k={t.market.maxLossLabel} v={`${usdShort(deposit)} USDC`} />
+          {balance !== null && (
+            <SheetRow k={t.market.balanceLabel} v={`${usdShort(balance)} USDC`} tone={canPay ? undefined : "loss"} />
+          )}
         </dl>
+        <p className="mt-2 text-xs text-muted">{t.market.returns}</p>
+        {!canPay && (
+          <p className="mt-3 rounded-xl bg-loss/10 px-3 py-2 text-sm text-loss" role="status">
+            {t.market.short}
+          </p>
+        )}
 
-        <div className="mt-5 grid grid-cols-2 gap-2">
-          <Button variant="ghost" disabled={pending} onClick={() => ref.current?.close()}>
+        <div className="mt-5 grid grid-cols-[auto_1fr] gap-2">
+          <Button variant="ghost" disabled={busy} onClick={() => ref.current?.close()}>
             {t.market.cancel}
           </Button>
-          <Button loading={pending} onClick={() => onConfirm(amount)}>
-            {t.market.confirm}
-          </Button>
+          {canPay ? (
+            <Button loading={pending} disabled={faucet.isPending} onClick={() => onConfirm(amount)}>
+              {t.market.confirm(usdShort(deposit))}
+            </Button>
+          ) : (
+            <Button loading={faucet.isPending} onClick={() => faucet.mutate(undefined)}>
+              {t.market.getUsdc}
+            </Button>
+          )}
         </div>
       </div>
     </dialog>
   );
 }
 
-export function MyPacts() {
+function SheetRow({ k, v, strong, tone }: { k: string; v: string; strong?: boolean; tone?: "loss" }) {
+  return (
+    <div className="flex justify-between gap-3">
+      <dt className="shrink-0 text-muted">{k}</dt>
+      <dd className={clsx("min-w-0 text-right tabular-nums", strong ? "font-semibold" : "font-medium", tone === "loss" && "text-loss")}>{v}</dd>
+    </div>
+  );
+}
+
+/** "active": arriba, solo si hay acuerdos. "empty": abajo, solo el estado vacío. */
+export function MyPacts({ slot }: { slot: "active" | "empty" }) {
   const t = useT();
   const { address } = useWallet();
   const pacts = usePacts();
@@ -256,6 +303,7 @@ export function MyPacts() {
   const total = useTotalResult(mine, address);
 
   if (!address) return null;
+  if ((slot === "active") !== mine.length > 0) return null;
 
   return (
     <Card

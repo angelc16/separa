@@ -42,7 +42,7 @@ export function Button({
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={clsx(
-        "inline-flex min-h-10 items-center justify-center gap-2 rounded-full px-5 py-2 text-sm font-semibold transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100",
+        "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2 text-sm font-semibold transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100",
         variant === "primary" && "bg-accent text-white hover:bg-accent-deep",
         variant === "ghost" && "border border-ink/25 hover:border-ink/50 hover:bg-ink/5",
         variant === "danger" && "border border-loss/40 text-loss hover:bg-loss/5",
@@ -68,7 +68,7 @@ export function Field({ label, hint, children }: { label: string; hint?: React.R
 }
 
 export const inputCls =
-  "w-full rounded-xl border border-ink/20 bg-white/60 px-3 py-2 text-base tabular-nums outline-none focus:border-accent focus:ring-2 focus:ring-accent/20";
+  "min-h-11 w-full rounded-xl border border-ink/20 bg-white/60 px-3 py-2 text-base tabular-nums outline-none focus:border-accent focus:ring-2 focus:ring-accent/20";
 
 export function Badge({ tone = "zinc", children }: { tone?: "zinc" | "emerald" | "amber" | "red" | "sky"; children: React.ReactNode }) {
   const tones = {

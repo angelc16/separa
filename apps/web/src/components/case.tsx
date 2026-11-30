@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState } from "react";
+import Link from "next/link";
 import { useT } from "@/lib/i18n";
 import type { SideTag } from "@/lib/separa";
 import { clsx } from "./clsx";
@@ -23,7 +24,13 @@ export function CaseSwitch() {
   const { side, setSide } = useCase();
   return (
     <div>
-      <div role="group" aria-label={t.caseSwitch.label} className="grid grid-cols-2 gap-2">
+      <div className="mb-2 flex items-baseline justify-between gap-3 px-1">
+        <h2 id="case-title" className="font-title text-xl leading-tight">{t.caseSwitch.label}</h2>
+        <Link href="/#como-funciona" className="-my-3 py-3 text-sm underline underline-offset-4 sm:hidden">
+          {t.caseSwitch.how}
+        </Link>
+      </div>
+      <div role="group" aria-labelledby="case-title" className="grid grid-cols-2 gap-2">
         {(["BuyUsd", "SellUsd"] as SideTag[]).map((s) => (
           <button
             key={s}

@@ -26,13 +26,13 @@ Separa no cambia tus dólares: sigues cambiando donde siempre. Solo te paga o te
 
 Alguien paga US$ 1,000 al mes de cuota y acuerda S/ 3.50 con alguien que cobra US$ 1,000 al mes. El día de pago, para quien paga la cuota:
 
-| Dólar ese día | En el banco le cuesta | Diferencia en Separa | Al final |
-|---|---|---|---|
-| S/ 3.65 | S/ 3,650 | recibe ≈ S/ 150 | **S/ 3,500** |
-| S/ 3.50 | S/ 3,500 | nada | **S/ 3,500** |
-| S/ 3.40 | S/ 3,400 | paga ≈ S/ 100 | **S/ 3,500** |
+| Dólar ese día | En el banco le cuesta | Diferencia en Separa | Al final     |
+| ------------- | --------------------- | -------------------- | ------------ |
+| S/ 3.65       | S/ 3,650              | recibe ≈ S/ 150      | **S/ 3,500** |
+| S/ 3.50       | S/ 3,500              | nada                 | **S/ 3,500** |
+| S/ 3.40       | S/ 3,400              | paga ≈ S/ 100        | **S/ 3,500** |
 
-Para la otra persona es lo mismo al revés. El banco usa un precio algo distinto, así que en la práctica queda cerca de S/ 3,500, no exacto.
+Para la otra persona es lo mismo al revés. El banco usa un precio algo distinto, así que en la práctica queda cerca de S/ 3,500 no exacto.
 
 ## La garantía
 
@@ -44,12 +44,12 @@ Las garantías están en un contrato en Stellar, no en una cuenta de Separa.
 
 1. Abre la app → **Entrar** → **Crear cuenta con huella**. No instalas nada.
 2. Pide **5,000 USDC** de prueba.
-3. Publica una oferta (por ejemplo, 5 pagos de 1 minuto) o acepta una del **Mercado**.
+3. Publica una oferta (por ejemplo, 5 pagos de 30 s) o acepta una del **Mercado**.
 4. En una ventana de incógnito, crea otra cuenta y acepta tu oferta.
-5. En **Modo presentador**, pulsa **Reproducir**: el dólar se mueve solo y los pagos se liquidan cada minuto.
+5. En **Modo presentador**, pulsa **Reproducir**: el dólar se mueve solo y los pagos se liquidan cada 30 s.
 6. En **Mis acuerdos** ves el resultado.
 
-En la demo los "meses" duran un minuto.
+En la demo los "meses" duran 30 segundos.
 
 ---
 
@@ -65,9 +65,9 @@ En la demo los "meses" duran un minuto.
 Las garantías usan un USDC de prueba emitido por el propio proyecto.
 
 | Contrato en testnet | Dirección |
-|---|---|
-| `separa` | [`CBGPG4XL…PCBAT`](https://stellar.expert/explorer/testnet/contract/CBGPG4XLNWHMFLYX4YUYK6HJPFWGGH6PRJE5TPPL5X6XEMAB4N5PCBAT) |
-| `fx-oracle` | [`CCIPCOWE…C4WFKO3`](https://stellar.expert/explorer/testnet/contract/CCIPCOWEEQRJ5O3QURZL6KRIAUHAAFBXAWLUEDYJBFDBSAFCKC4WFKO3) |
+| --- | --- |
+| `separa` | [`CDFIHLPT…IVMMZCBZ`](https://stellar.expert/explorer/testnet/contract/CDFIHLPTPOILB5UU47G5UWPOOGWGGHTMDGNBFPFV5I4Z2STCIVMMZCBZ) |
+| `fx-oracle` | [`CCHFDYCR…LFHQTNE2M`](https://stellar.expert/explorer/testnet/contract/CCHFDYCRBKO2GP6OSU7GD6PCYM672KRP2CACJ3PPUMSZ4O2LFHQTNE2M) |
 | USDC de prueba | [`CBKSQBC6…SQT4BBU`](https://stellar.expert/explorer/testnet/contract/CBKSQBC6I3C6PKXIG3SBRXRNZ6S2YI6S3Y3JLWAH2JEQ5EQMGSQT4BBU) |
 
 ### Ejecutar en local

@@ -9,7 +9,7 @@ import { LangProvider, useT } from "@/lib/i18n";
 import { connectPasskey, createPasskeyWallet, disconnectPasskey } from "@/lib/passkey";
 import { humanError } from "@/lib/stellar";
 import { connectWallet, currentWalletAddress, disconnectWallet } from "@/lib/wallets";
-import { Button } from "./ui";
+import { Button, Spinner } from "./ui";
 
 type Wallet = { address: string | null; kind: AddressKind | null; connect: () => Promise<void>; disconnect: () => void };
 const WalletCtx = createContext<Wallet>({ address: null, kind: null, connect: async () => {}, disconnect: () => {} });
@@ -131,6 +131,7 @@ function ConnectDialog({ onEnter, onClose }: { onEnter: (address: string) => voi
       ref={ref}
       aria-labelledby="connect-title"
       onClose={() => !handoff.current && onClose()}
+      onCancel={(e) => busy && e.preventDefault()}
       onClick={(e) => e.target === ref.current && !busy && ref.current.close()}
       className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-2xl bg-paper p-0 text-ink backdrop:bg-ink/50"
     >
@@ -140,20 +141,32 @@ function ConnectDialog({ onEnter, onClose }: { onEnter: (address: string) => voi
         </h2>
         <p className="mt-1 text-sm text-muted">{t.connect.subtitle}</p>
 
-        <Button className="mt-5 w-full" disabled={!!busy} onClick={() => void go("create")}>
-          <Fingerprint size={16} /> {busy === "create" ? t.connect.creating : t.connect.create}
-        </Button>
-        <p className="mt-2 text-xs text-muted">{t.connect.createHint}</p>
+        {busy === "create" || busy === "login" ? (
+          <div role="status" aria-live="polite" className="mt-6 flex items-start gap-3 rounded-xl bg-sand p-4">
+            <Spinner size={22} className="mt-0.5 text-accent" />
+            <div>
+              <p className="font-semibold">{busy === "create" ? t.connect.creating : t.connect.entering}</p>
+              <p className="mt-1 text-sm text-muted">{busy === "create" ? t.connect.creatingHint : t.connect.enteringHint}</p>
+            </div>
+          </div>
+        ) : (
+          <>
+            <Button className="mt-5 w-full" disabled={!!busy} onClick={() => void go("create")}>
+              <Fingerprint size={16} /> {t.connect.create}
+            </Button>
+            <p className="mt-2 text-xs text-muted">{t.connect.createHint}</p>
 
-        <div className="mt-5 grid gap-2 border-t border-ink/10 pt-5">
-          <Button variant="ghost" className="w-full" disabled={!!busy} onClick={() => void go("login")}>
-            <KeyRound size={16} /> {busy === "login" ? t.connect.entering : t.connect.login}
-          </Button>
-          <Button variant="ghost" className="w-full" disabled={!!busy} onClick={() => void go("wallet")}>
-            <WalletIcon size={16} /> {t.connect.wallet}
-          </Button>
-        </div>
-        <p className="mt-2 text-xs text-muted">{t.connect.walletHint}</p>
+            <div className="mt-5 grid gap-2 border-t border-ink/10 pt-5">
+              <Button variant="ghost" className="w-full" disabled={!!busy} onClick={() => void go("login")}>
+                <KeyRound size={16} /> {t.connect.login}
+              </Button>
+              <Button variant="ghost" className="w-full" loading={busy === "wallet"} disabled={!!busy} onClick={() => void go("wallet")}>
+                {busy !== "wallet" && <WalletIcon size={16} />} {t.connect.wallet}
+              </Button>
+            </div>
+            <p className="mt-2 text-xs text-muted">{t.connect.walletHint}</p>
+          </>
+        )}
       </div>
     </dialog>
   );

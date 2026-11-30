@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { IDS, explorer } from "@/lib/config";
 import { pactResult, useNow, usePactHistory, usePacts, useSpot, useTotalResult, useTx } from "@/lib/hooks";
@@ -18,6 +18,7 @@ import {
   signedUsd,
   takeCollateral,
   usd,
+  usdShort,
 } from "@/lib/separa";
 import { type Dict, useT } from "@/lib/i18n";
 import { call } from "@/lib/stellar";
@@ -55,7 +56,7 @@ export function Market() {
   const pacts = usePacts();
   const spot = useSpot();
   const now = useNow();
-  const [amounts, setAmounts] = useState<Record<string, bigint>>({});
+  const [taking, setTaking] = useState<Pact | null>(null);
   const take = useTx(
     ({ id, notional }: { id: bigint; notional: bigint }) =>
       call(address!, IDS.separa, "take_offer", { taker: address, id, notional }),
@@ -88,66 +89,31 @@ export function Market() {
         <ul className="space-y-2">
           {forMe.map((p, i) => {
             const mine = p.maker === address;
-            const lots = lotOptions(p.notional);
-            const amount = lots.includes(amounts[String(p.id)]) ? amounts[String(p.id)] : p.notional;
-            const diff = spot.data ? Number(p.rate - spot.data.price) / 1e7 : null;
             return (
-              <li
-                key={String(p.id)}
-                className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-1 rounded-xl bg-sand px-4 py-3 sm:grid-cols-[8rem_1fr_auto]"
-              >
-                <div>
+              <li key={String(p.id)} className="flex items-center justify-between gap-3 rounded-xl bg-sand px-4 py-3">
+                <div className="min-w-0">
                   <div className="flex items-baseline gap-2">
-                    <span className="font-title text-2xl tabular-nums">S/ {rate(p.rate)}</span>
+                    <span className="whitespace-nowrap font-title text-2xl tabular-nums">S/ {rate(p.rate)}</span>
+                    {i === 0 && <span className="text-xs font-semibold text-good">{t.common.best}</span>}
                   </div>
-                  <div className="text-xs text-muted tabular-nums">
-                    {i === 0 ? <b className="text-good">{t.common.best}</b> : null}
-                    {i === 0 && diff !== null ? " · " : null}
-                    {diff !== null && t.market.vsToday(`${diff >= 0 ? "+" : "−"}${Math.abs(diff).toFixed(3)}`)}
-                  </div>
-                </div>
-                <div className="col-span-2 row-start-2 min-w-0 text-sm tabular-nums sm:col-span-1 sm:row-start-auto">
-                  <div className="font-medium">{t.market.perPayment(usd(p.notional))}</div>
-                  <div className="text-muted">
-                    <span className="whitespace-nowrap">{t.market.payments(p.periods, fmtPeriod(p.period_secs, t))}</span> ·{" "}
-                    <span className="whitespace-nowrap">{t.market.guarantee(usd(p.collateral))}</span> ·{" "}
-                    <span className="whitespace-nowrap">{t.market.covers(coverPct(p))}</span>
+                  <p className="text-sm font-medium tabular-nums">{t.market.perPayment(usdShort(p.notional))}</p>
+                  <p className="text-xs text-muted tabular-nums">
+                    <span className="whitespace-nowrap">{t.market.payments(p.periods, fmtPeriod(p.period_secs, t))}</span>
                     {isDemoPeriod(p) && (
-                      <span className="ml-2 rounded-full bg-ink/8 px-2 py-0.5 text-xs font-semibold text-ink">{t.market.demo}</span>
+                      <span className="ml-1.5 rounded-full bg-ink/8 px-2 py-0.5 font-semibold text-ink">{t.market.demo}</span>
                     )}
-                  </div>
+                  </p>
                 </div>
                 {mine ? (
                   <Badge>{t.common.yourOffer}</Badge>
                 ) : (
-                  <div className="flex flex-col items-end gap-1">
-                    <div className="flex items-center gap-2">
-                      {lots.length > 1 && (
-                        <select
-                          aria-label={t.market.amount}
-                          className="rounded-lg border border-ink/15 bg-paper px-2 py-1.5 text-sm tabular-nums"
-                          value={String(amount)}
-                          onChange={(e) => setAmounts((a) => ({ ...a, [String(p.id)]: BigInt(e.target.value) }))}
-                        >
-                          {lots.map((n) => (
-                            <option key={String(n)} value={String(n)}>
-                              US$ {usd(n)}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                      <Button
-                        variant={i === 0 ? "primary" : "ghost"}
-                        disabled={!!address && take.isPending}
-                        onClick={() => (address ? take.mutate({ id: p.id, notional: amount }) : void connect())}
-                      >
-                        {t.market.take}
-                      </Button>
-                    </div>
-                    {amount !== p.notional && (
-                      <span className="text-xs text-muted tabular-nums">{t.market.deposit(usd(takeCollateral(p, amount)))}</span>
-                    )}
-                  </div>
+                  <Button
+                    className="shrink-0"
+                    variant={i === 0 ? "primary" : "ghost"}
+                    onClick={() => (address ? setTaking(p) : void connect())}
+                  >
+                    {t.market.take}
+                  </Button>
                 )}
               </li>
             );
@@ -167,12 +133,110 @@ export function Market() {
             <div className="bg-ink" style={{ width: `${otherPct}%` }} />
           </div>
           <div className="mt-1.5 flex justify-between text-xs text-muted tabular-nums">
-            <span>{t.market.yourSideVol(usd(mineVol))}</span>
-            <span>{t.market.otherSideVol(usd(otherVol))}</span>
+            <span>{t.market.yourSideVol(usdShort(mineVol))}</span>
+            <span>{t.market.otherSideVol(usdShort(otherVol))}</span>
           </div>
         </div>
       )}
+      {taking && (
+        <TakeSheet
+          offer={taking}
+          spot={spot.data?.price}
+          pending={take.isPending}
+          onClose={() => setTaking(null)}
+          onConfirm={(notional) => take.mutate({ id: taking.id, notional }, { onSuccess: () => setTaking(null) })}
+        />
+      )}
     </Card>
+  );
+}
+
+function TakeSheet({
+  offer,
+  spot,
+  pending,
+  onClose,
+  onConfirm,
+}: {
+  offer: Pact;
+  spot?: bigint;
+  pending: boolean;
+  onClose: () => void;
+  onConfirm: (notional: bigint) => void;
+}) {
+  const t = useT();
+  const ref = useRef<HTMLDialogElement>(null);
+  const lots = lotOptions(offer.notional);
+  const [amount, setAmount] = useState(offer.notional);
+
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+  }, []);
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby="take-title"
+      onClose={onClose}
+      onCancel={(e) => pending && e.preventDefault()}
+      onClick={(e) => e.target === ref.current && !pending && ref.current.close()}
+      className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-2xl bg-paper p-0 text-ink backdrop:bg-ink/50"
+    >
+      <div className="p-6">
+        <h2 id="take-title" className="font-title text-2xl leading-tight">
+          {t.market.takeTitle(rate(offer.rate))}
+        </h2>
+        <p className="mt-1 text-sm text-muted tabular-nums">
+          {t.market.payments(offer.periods, fmtPeriod(offer.period_secs, t))} · {t.market.covers(coverPct(offer))}
+          {spot !== undefined &&
+            ` · ${t.market.vsToday(`${offer.rate >= spot ? "+" : "−"}${(Math.abs(Number(offer.rate - spot)) / 1e7).toFixed(3)}`)}`}
+        </p>
+
+        {lots.length > 1 && (
+          <fieldset className="mt-5">
+            <legend className="text-sm font-semibold">{t.market.amount}</legend>
+            <div className="mt-2 grid grid-cols-4 gap-2">
+              {lots
+                .slice()
+                .reverse()
+                .map((n) => (
+                  <button
+                    key={String(n)}
+                    type="button"
+                    aria-pressed={n === amount}
+                    disabled={pending}
+                    onClick={() => setAmount(n)}
+                    className="rounded-lg border border-ink/20 py-2 text-sm font-semibold tabular-nums transition aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-sand"
+                  >
+                    {usdShort(n)}
+                  </button>
+                ))}
+            </div>
+          </fieldset>
+        )}
+
+        <dl className="mt-5 space-y-1.5 rounded-xl bg-sand p-4 text-sm">
+          <div className="flex justify-between gap-3">
+            <dt className="text-muted">{t.market.perPaymentLabel}</dt>
+            <dd className="font-semibold tabular-nums">US$ {usdShort(amount)}</dd>
+          </div>
+          <div className="flex justify-between gap-3">
+            <dt className="text-muted">{t.market.depositLabel}</dt>
+            <dd className="font-semibold tabular-nums">US$ {usdShort(takeCollateral(offer, amount))}</dd>
+          </div>
+        </dl>
+
+        <div className="mt-5 grid grid-cols-2 gap-2">
+          <Button variant="ghost" disabled={pending} onClick={() => ref.current?.close()}>
+            {t.market.cancel}
+          </Button>
+          <Button loading={pending} onClick={() => onConfirm(amount)}>
+            {t.market.confirm}
+          </Button>
+        </div>
+      </div>
+    </dialog>
   );
 }
 

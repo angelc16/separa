@@ -36,6 +36,13 @@ export type Config = {
 export const usd = (units: bigint | number) =>
   (Number(units) / 1e7).toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+/** Para listas: "1,500" en vez de "1,500.00"; mantiene centavos cuando los hay. */
+export const usdShort = (units: bigint | number) => {
+  const n = Number(units) / 1e7;
+  const whole = Number.isInteger(Math.round(n * 100) / 100);
+  return n.toLocaleString("es-PE", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
+};
+
 export const rate = (r: bigint | number) => (Number(r) / 1e7).toFixed(4);
 
 export const toUnits = (v: number) => BigInt(Math.round(v * 1e7));

@@ -25,29 +25,43 @@ export function Header() {
   const acc = useAccount(address);
   return (
     <header className="bg-wall text-wall-ink">
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
-        <Link href="/" aria-label={t.header.home}>
+      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 py-4 sm:px-6">
+        <Link href="/" aria-label={t.header.home} className="shrink-0">
           <Logo tone="dark" />
         </Link>
-        <div className="flex items-center gap-3 sm:gap-6">
+        <div className="flex min-w-0 items-center justify-end gap-2 sm:gap-6">
           <Link href="/#como-funciona" className="hidden text-[0.9375rem] hover:underline sm:inline">
             {t.header.how}
           </Link>
           <LangToggle />
           {address ? (
-            <>
-              <div className="text-right text-sm">
-                <a className="font-mono hover:underline" href={explorerAddress(address)} target="_blank">
-                  {short(address)}
-                </a>
-                <div className="text-xs text-wall-muted tabular-nums">
-                  {acc.data ? `${acc.data.usdc.toFixed(2)} USDC${kind === "classic" ? ` · ${acc.data.xlm.toFixed(0)} XLM` : ""}` : "…"}
-                </div>
-              </div>
-              <Button variant="light" className="px-3" onClick={disconnect} title={t.header.disconnect} aria-label={t.header.disconnect}>
-                <LogOut size={16} />
-              </Button>
-            </>
+            <div className="inline-flex min-w-0 items-center rounded-full border border-wall-muted/40 text-sm">
+              <a
+                className="flex min-w-0 items-baseline gap-2 whitespace-nowrap py-1.5 pl-3 pr-2.5 hover:underline"
+                href={explorerAddress(address)}
+                target="_blank"
+                title={address}
+              >
+                <span className="hidden font-mono text-xs text-wall-muted sm:inline">{short(address)}</span>
+                <span className="font-semibold tabular-nums">
+                  {acc.data
+                    ? `${acc.data.usdc.toLocaleString(t.locale, { maximumFractionDigits: 2 })} USDC`
+                    : "…"}
+                </span>
+                {kind === "classic" && acc.data && (
+                  <span className="hidden text-xs text-wall-muted sm:inline">{acc.data.xlm.toFixed(0)} XLM</span>
+                )}
+              </a>
+              <button
+                type="button"
+                className="grid size-8 place-items-center rounded-full border-l border-wall-muted/40 hover:bg-wall-ink/10"
+                onClick={disconnect}
+                title={t.header.disconnect}
+                aria-label={t.header.disconnect}
+              >
+                <LogOut size={15} />
+              </button>
+            </div>
           ) : (
             <Button variant="light" onClick={connect}>
               <Fingerprint size={16} /> {t.header.connect}

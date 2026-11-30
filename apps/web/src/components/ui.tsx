@@ -1,3 +1,4 @@
+import { LoaderCircle } from "lucide-react";
 import { clsx } from "./clsx";
 
 export function Card({ title, subtitle, children, className, actions }: {
@@ -23,23 +24,36 @@ export function Card({ title, subtitle, children, className, actions }: {
   );
 }
 
+export function Spinner({ size = 16, className }: { size?: number; className?: string }) {
+  return <LoaderCircle size={size} aria-hidden className={clsx("shrink-0 animate-spin", className)} />;
+}
+
 export function Button({
   variant = "primary",
   className,
+  loading = false,
+  disabled,
+  children,
   ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" | "danger" | "light" }) {
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" | "danger" | "light"; loading?: boolean }) {
   return (
     <button
       {...props}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
       className={clsx(
         "inline-flex min-h-10 items-center justify-center gap-2 rounded-full px-5 py-2 text-sm font-semibold transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100",
         variant === "primary" && "bg-accent text-white hover:bg-accent-deep",
         variant === "ghost" && "border border-ink/25 hover:border-ink/50 hover:bg-ink/5",
         variant === "danger" && "border border-loss/40 text-loss hover:bg-loss/5",
         variant === "light" && "bg-wall-ink text-wall hover:bg-white",
+        loading && "disabled:opacity-80",
         className,
       )}
-    />
+    >
+      {loading && <Spinner />}
+      {children}
+    </button>
   );
 }
 

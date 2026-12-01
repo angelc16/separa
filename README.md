@@ -62,6 +62,21 @@ Nunca necesitas XLM para usar Separa:
 - **Con huella**, tu cuenta es un contrato y un relayer paga cada transacción.
 - **Con una billetera Stellar** (Freighter y otras), firmas tu transacción y Separa la envuelve en un *fee-bump* que paga la comisión. En testnet la cuenta se activa sola. Separa solo paga operaciones de Separa: publicar, aceptar, pagar, cancelar y habilitar el USDC de prueba.
 
+## Evidencia en testnet
+
+Un acuerdo completo de punta a punta (`cd services && bun run demo`), verificado el 1 de diciembre de 2026. María cobra en dólares y fija S/ 3.70; Juan paga en dólares. Cada uno deja 150 USDC de garantía. El dólar pasa a S/ 3.60 (le paga Juan a María) y luego a S/ 4.00 (le paga María a Juan). Saldos finales: María 952.78 y Juan 1,047.22 USDC, lo esperado.
+
+| Paso | Transacción |
+| --- | --- |
+| María publica: vende US$ 1,000 × 2 pagos a S/ 3.70 y deja 150 USDC (`create_offer`) | [`0b362668…`](https://stellar.expert/explorer/testnet/tx/0b362668f08604be137b7501620beef4286ec04396ad215f98c8517f0513cf39) |
+| Juan acepta y deja la misma garantía (`take_offer`) | [`65e6a9f4…`](https://stellar.expert/explorer/testnet/tx/65e6a9f4378ac5a0a1e70b9fdb77812e2d8599e266b62ca881b78ac663430f1b) |
+| Precio de demo: S/ 3.60 (`fx-oracle.set_price`) | [`6a3e30ee…`](https://stellar.expert/explorer/testnet/tx/6a3e30eea3639715b1b8a2ca0e3cb1c197048104c6be3659f65dd9f65a6c848c) |
+| Pago 1 con el precio de esa fecha (`settle`, lo puede ejecutar cualquiera) | [`fa5156e1…`](https://stellar.expert/explorer/testnet/tx/fa5156e1d0610dce45312b4e60b89cf92b15675c0a4ab336f6cee239bcf50eeb) |
+| Precio de demo: S/ 4.00 (`fx-oracle.set_price`) | [`f8f39663…`](https://stellar.expert/explorer/testnet/tx/f8f396632abb65e95adbd35e2325eaed5ad664f0377e8cfe59de7dfc21c80b4a) |
+| Pago 2 y cierre: devuelve lo que queda de cada garantía (`settle`) | [`a19145d9…`](https://stellar.expert/explorer/testnet/tx/a19145d9d6f72dc83568faf2961134e79f3aa5ad29a4eee1b0f141269acc733b) |
+
+Cada acuerdo tiene además una página pública, sin cuenta, en `/acuerdo/<número>`, con sus términos, las dos partes y cada pago con su transacción. Por ejemplo, `/acuerdo/27` es el de esta tabla.
+
 ## Cómo funciona por dentro
 
 ```mermaid

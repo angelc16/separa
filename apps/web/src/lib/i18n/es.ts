@@ -137,6 +137,27 @@ export const es = {
     ok: "Oferta publicada. Falta que alguien la acepte.",
   },
 
+  quick: {
+    title: "Pruébalo en un minuto",
+    subtitle: "Publicas un precio, una contraparte de demo lo acepta y el dólar se mueve solo. Verás 5 pagos reales en la red de prueba, uno cada 30 s.",
+    start: "Pruébalo",
+    startNoAccount: "Crear cuenta con huella y probar",
+    retry: "Reintentar",
+    steps: {
+      account: "Tu cuenta",
+      usdc: "Dólares de prueba",
+      offer: (r: string) => `Publicas S/ ${r} por US$ 1,000 en 5 pagos`,
+      match: "La contraparte de demo acepta",
+      play: "El dólar se mueve solo",
+    },
+    running: "Mantén esta pestaña abierta mientras corre.",
+    done: "Listo. Tu acuerdo está justo abajo, en «Mis acuerdos»: cada 30 s se paga la diferencia.",
+    finished: "Terminó. El resultado está en «Mis acuerdos».",
+    counterparty: "contraparte de demo",
+    priceFailed: (r: string) => `No se pudo mover el dólar a S/ ${r}; ese pago usará el precio anterior.`,
+    note: "La contraparte de demo es una cuenta de Separa que solo existe en la red de prueba para que puedas probar sin otra persona.",
+  },
+
   demo: {
     title: "Modo presentador",
     subtitle: "Solo para la demo: mueve el precio del oráculo de testnet para ver pagos sin esperar.",
@@ -258,6 +279,8 @@ export const es = {
     ORACLE_UPDATE_FAILED: "No se pudo actualizar el precio del oráculo",
     FORBIDDEN_ORIGIN: "La solicitud debe venir de este sitio",
     RELAYER_FAILED: "El servicio que paga las comisiones no aceptó la transacción. Reintenta en un momento.",
+    DEMO_NOT_TAKEABLE: "La contraparte de demo solo acepta ofertas de demo abiertas (pagos cada 30 s)",
+    DEMO_TAKE_FAILED: "La contraparte de demo no pudo aceptar la oferta. Reintenta en un momento.",
   } as Record<string, string>,
 
   landing: {

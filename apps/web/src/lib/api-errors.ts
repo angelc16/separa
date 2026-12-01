@@ -8,7 +8,9 @@ export type ApiErrorCode =
   | "FAUCET_FAILED"
   | "ORACLE_UPDATE_FAILED"
   | "FORBIDDEN_ORIGIN"
-  | "RELAYER_FAILED";
+  | "RELAYER_FAILED"
+  | "DEMO_NOT_TAKEABLE"
+  | "DEMO_TAKE_FAILED";
 
 export const API_ERRORS_EN: Record<ApiErrorCode, string> = {
   INVALID_ADDRESS: "Invalid Stellar address",
@@ -21,6 +23,8 @@ export const API_ERRORS_EN: Record<ApiErrorCode, string> = {
   ORACLE_UPDATE_FAILED: "Could not update the oracle price",
   FORBIDDEN_ORIGIN: "Requests must come from this site",
   RELAYER_FAILED: "The fee relayer did not accept the transaction",
+  DEMO_NOT_TAKEABLE: "The demo counterparty only accepts open demo offers (payments every 30 s)",
+  DEMO_TAKE_FAILED: "The demo counterparty could not accept the offer",
 };
 
 export type ApiError = { code: ApiErrorCode; error: string; detail?: string };

@@ -4,9 +4,11 @@ import { formatDistanceToNowStrict } from "date-fns";
 import { enUS, es as esLocale } from "date-fns/locale";
 import { Check, ChevronDown, Droplets, ExternalLink, Fingerprint, Link2, LogOut, Play, Square } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { DEMO_MODE, IDS, explorer, explorerAddress } from "@/lib/config";
+import { DEMO_OFFER } from "@/lib/demo";
+import { SCRIPT, playScript, postDemoPrice, stopScript, useScript } from "@/lib/demo-script";
 import { useAccount, useConfig, useFaucet, useNow, usePacts, useSpot, useTx } from "@/lib/hooks";
 import { apiMessage, useLang, useT } from "@/lib/i18n";
 import { COVER_LEVELS, type CoverPct, LOT_USD, collateralForMove, rangeForMove, rate, toUnits, usd } from "@/lib/separa";
@@ -206,6 +208,8 @@ export function Onboarding() {
   const steps = kind === "classic" ? [enter, ...classicOnly, usdc] : [enter, usdc];
 
   if (mobile && !address && !passkeys) return <MobileNotice />;
+  // En modo demo, sin cuenta, la tarjeta "Pruébalo" ya ofrece entrar; el header mantiene el camino manual.
+  if (DEMO_MODE && !address) return null;
   if (address && !a) return null;
   if (steps.every((s) => s.done)) return null;
   const current = steps.findIndex((s) => !s.done);
@@ -261,7 +265,7 @@ export function Onboarding() {
 
 const stepCls = "grid w-11 shrink-0 place-items-center rounded-xl border border-ink/20 text-lg hover:bg-ink/5";
 
-export const DEMO_PERIOD_S = 30;
+export const DEMO_PERIOD_S = DEMO_OFFER.periodSecs;
 const DURATIONS = [30, 60, 600, 86_400, 604_800, 2_592_000];
 
 export function OfferForm() {
@@ -462,66 +466,24 @@ function SummaryRow({ k, v }: { k: string; v: string }) {
   );
 }
 
-const SCRIPT = [3.6, 3.8, 3.45, 3.95, 3.7];
-
-// Un cambio de precio por periodo de demo, a mitad del periodo: así cae lejos de la fecha de pago
-// (los pagos van en la grilla común de múltiplos de 30 s) y el siguiente pago lo usa sin carreras.
-const STEP_MS = DEMO_PERIOD_S * 1000;
-const msToNextStep = () => STEP_MS - (Date.now() % STEP_MS) + STEP_MS / 2;
-
 export function DemoPanel() {
   const t = useT();
   const [busy, setBusy] = useState(false);
-  const [step, setStep] = useState<number | null>(null);
-  const [nextAt, setNextAt] = useState(0);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { step, nextAt } = useScript();
   const now = useNow();
 
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
-
-  const set = async (r: number | null, quiet = false) => {
+  const set = async (r: number | null) => {
     setBusy(true);
-    const id = quiet ? undefined : toast.loading(r === null ? t.demo.backToReal : t.demo.forcing(r));
-    try {
-      const res = await fetch("/api/demo-price", { method: "POST", body: JSON.stringify({ rate: r }) });
-      const j = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(apiMessage(j, t));
-      if (!quiet) toast.success(r === null ? t.demo.okReal : t.demo.okForced(r), { id });
-    } catch (e) {
-      toast.error((e as Error).message, { id });
-    } finally {
-      setBusy(false);
-    }
+    const id = toast.loading(r === null ? t.demo.backToReal : t.demo.forcing(r));
+    const res = await postDemoPrice(r).catch((e: Error) => ({ ok: false as const, body: { error: e.message } }));
+    if (res.ok) toast.success(r === null ? t.demo.okReal : t.demo.okForced(r), { id });
+    else toast.error(apiMessage(res.body as { code?: string; error?: string } | null, t), { id });
+    setBusy(false);
   };
 
-  const stop = () => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-    setStep(null);
-  };
-
-  const play = () => {
-    stop();
-    const run = (i: number) => {
-      setStep(i);
-      toast.message(t.demo.scriptToast(i + 1, SCRIPT.length, SCRIPT[i].toFixed(2)));
-      void set(SCRIPT[i], true);
-      if (i + 1 < SCRIPT.length) {
-        const wait = msToNextStep();
-        setNextAt(Math.floor((Date.now() + wait) / 1000));
-        timer.current = setTimeout(() => run(i + 1), wait);
-      } else {
-        timer.current = null;
-        setNextAt(0);
-      }
-    };
-    run(0);
-  };
+  const play = () =>
+    playScript((i, r) => toast.message(t.demo.scriptToast(i + 1, SCRIPT.length, r.toFixed(2))));
+  const stop = stopScript;
 
   if (!DEMO_MODE) return null;
   const left = step !== null && nextAt > 0 && now > 0 ? Math.max(0, nextAt - now) : null;

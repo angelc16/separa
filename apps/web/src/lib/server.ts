@@ -1,6 +1,8 @@
 import "server-only";
 import { CodedError } from "./api-errors";
+import { demoTakeRefusal } from "./demo";
 import type { RelayParams } from "./relay";
+import { type Pact, nextFixing } from "./separa";
 import {
   Asset,
   Horizon,
@@ -9,6 +11,7 @@ import {
   Operation,
   TransactionBuilder,
   contract,
+  hash,
   rpc,
 } from "@stellar/stellar-sdk";
 
@@ -84,4 +87,70 @@ export async function setDemoPrice(penPerUsd: number | null) {
     const ts = BigInt(Number(l.ledgers[0].ledgerCloseTime) - 5);
     await (await oracle.set_price({ asset, price, timestamp: ts })).signAndSend();
   }
+}
+
+/** Contraparte de demo: cuenta derivada de la llave admin, sin otra variable de entorno. */
+function demoTakerKeypair(): Keypair {
+  const admin = secret("SEPARA_ADMIN_SECRET");
+  return Keypair.fromRawEd25519Seed(hash(Buffer.from(`separa-demo-taker:${admin.secret()}`)));
+}
+
+export const demoTakerAddress = () => demoTakerKeypair().publicKey();
+
+/** Crea la cuenta de la contraparte de demo si falta (XLM + trustline) y devuelve su saldo de USDC. */
+async function ensureDemoAccount(kp: Keypair): Promise<bigint> {
+  const server = new Horizon.Server(HORIZON);
+  const issuer = secret("USDC_ISSUER_SECRET").publicKey();
+  let acc = await server.loadAccount(kp.publicKey()).catch(() => null);
+  if (!acc) {
+    const r = await fetch(`https://friendbot.stellar.org?addr=${kp.publicKey()}`);
+    if (!r.ok && r.status !== 400) throw new Error(`friendbot ${r.status}`);
+    acc = await server.loadAccount(kp.publicKey());
+  }
+  const line = acc.balances.find((b) => "asset_code" in b && b.asset_code === "USDC" && b.asset_issuer === issuer);
+  if (!line) {
+    const tx = new TransactionBuilder(acc, { fee: "1000", networkPassphrase: PASS })
+      .addOperation(Operation.changeTrust({ asset: new Asset("USDC", issuer) }))
+      .setTimeout(60)
+      .build();
+    tx.sign(kp);
+    await server.submitTransaction(tx);
+  }
+  return BigInt(Math.round(Number(line?.balance ?? 0) * 1e7));
+}
+
+async function separaAs(kp: Keypair) {
+  return (await contract.Client.from({
+    contractId: process.env.NEXT_PUBLIC_SEPARA_ID!,
+    rpcUrl: RPC,
+    networkPassphrase: PASS,
+    publicKey: kp.publicKey(),
+    ...contract.basicNodeSigner(kp, PASS),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  })) as any;
+}
+
+export async function demoTake(id: bigint): Promise<string> {
+  const bot = demoTakerKeypair();
+  const balance = await ensureDemoAccount(bot);
+  const separa = await separaAs(bot);
+  const pact = (await separa.get_pact({ id })).result as Pact;
+  const refusal = demoTakeRefusal(pact, bot.publicKey(), Math.floor(Date.now() / 1000));
+  if (refusal) throw new CodedError("DEMO_NOT_TAKEABLE", refusal);
+  if (balance < pact.collateral) await sendTestUsdc(bot.publicKey(), "5000");
+  const tx = await separa.take_offer({ taker: bot.publicKey(), id, notional: pact.notional });
+  const sent = await tx.signAndSend();
+  return sent.sendTransactionResponse?.hash as string;
+}
+
+/** Respaldo del keeper para la demo: ejecuta los pagos vencidos de un acuerdo de demo (settle es abierto a cualquiera). */
+export async function demoSettle(id: bigint): Promise<string | null> {
+  const bot = demoTakerKeypair();
+  await ensureDemoAccount(bot);
+  const separa = await separaAs(bot);
+  const pact = (await separa.get_pact({ id })).result as Pact;
+  if (pact.status.tag !== "Active" || pact.period_secs > 60n) throw new CodedError("DEMO_NOT_TAKEABLE", "not_demo_pact");
+  if (Number(nextFixing(pact)) > Math.floor(Date.now() / 1000)) return null;
+  const sent = await (await separa.settle({ id })).signAndSend();
+  return sent.sendTransactionResponse?.hash as string;
 }

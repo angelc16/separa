@@ -25,6 +25,7 @@ import { type Dict, useT } from "@/lib/i18n";
 import { call } from "@/lib/stellar";
 import { otherSide, useCase } from "./case";
 import { useWallet } from "./providers";
+import { useDemoTaker } from "./quick-demo";
 import { clsx } from "./clsx";
 import { Badge, Button, Card, short } from "./ui";
 
@@ -367,6 +368,8 @@ function PactRow({ p, me, now, spot, onSettle, onCancel, busy }: {
     mtm = side === "BuyUsd" ? toBuyer : -toBuyer;
   }
   const other = p.maker === me ? p.taker : p.maker;
+  const demoTaker = useDemoTaker();
+  const otherLabel = other && other === demoTaker.data ? t.quick.counterparty : t.pacts.counterparty(short(other));
   const hist = usePactHistory(p);
   const result = pactResult(p, me, hist.data);
 
@@ -430,7 +433,7 @@ function PactRow({ p, me, now, spot, onSettle, onCancel, busy }: {
               <div className="text-xs text-muted">
                 {t.pacts.ifStays(rate(spot!))}{" "}
                 {mtm === 0n ? t.pacts.nobodyPays : mtm > 0n ? t.pacts.youGet(usd(mtm)) : t.pacts.youPay(usd(-mtm))}
-                {" "}· {t.pacts.counterparty(short(other))}
+                {" "}· {otherLabel}
               </div>
             )}
           </div>

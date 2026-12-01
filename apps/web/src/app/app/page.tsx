@@ -1,5 +1,6 @@
 import { CaseProvider, CaseSwitch } from "@/components/case";
 import { Market, MyPacts } from "@/components/pacts";
+import { QuickDemo } from "@/components/quick-demo";
 import { AppFooter, DemoPanel, Header, OfferForm, Onboarding, SpotCard } from "@/components/sections";
 
 export default function Home() {
@@ -7,6 +8,7 @@ export default function Home() {
     <CaseProvider>
       <Header />
       <main className="mx-auto w-full max-w-6xl space-y-5 px-4 py-8 sm:px-6 sm:py-10">
+        <QuickDemo />
         <Onboarding />
         <MyPacts slot="active" />
         <CaseSwitch />

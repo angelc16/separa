@@ -139,6 +139,27 @@ export const en: Dict = {
     ok: "Offer posted. Now someone needs to take it.",
   },
 
+  quick: {
+    title: "Try it in one minute",
+    subtitle: "You post a rate, a demo counterparty takes it and the dollar moves on its own. You'll see 5 real payments on the test network, one every 30 s.",
+    start: "Try it",
+    startNoAccount: "Create an account with your fingerprint and try",
+    retry: "Try again",
+    steps: {
+      account: "Your account",
+      usdc: "Test dollars",
+      offer: (r: string) => `You post S/ ${r} for US$ 1,000 in 5 payments`,
+      match: "The demo counterparty accepts",
+      play: "The dollar moves on its own",
+    },
+    running: "Keep this tab open while it runs.",
+    done: "Done. Your agreement is right below, in “My agreements”: every 30 s the difference is paid.",
+    finished: "Finished. The result is in “My agreements”.",
+    counterparty: "demo counterparty",
+    priceFailed: (r: string) => `Could not move the dollar to S/ ${r}; that payment will use the previous price.`,
+    note: "The demo counterparty is a Separa account that only exists on the test network so you can try it without another person.",
+  },
+
   demo: {
     title: "Presenter mode",
     subtitle: "Demo only: moves the testnet oracle price so you can see payments without waiting.",
@@ -260,6 +281,8 @@ export const en: Dict = {
     ORACLE_UPDATE_FAILED: "Could not update the oracle price",
     FORBIDDEN_ORIGIN: "Requests must come from this site",
     RELAYER_FAILED: "The service that pays the fees did not accept the transaction. Try again in a moment.",
+    DEMO_NOT_TAKEABLE: "The demo counterparty only accepts open demo offers (payments every 30 s)",
+    DEMO_TAKE_FAILED: "The demo counterparty could not accept the offer. Try again in a moment.",
   },
 
   landing: {

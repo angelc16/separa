@@ -103,7 +103,7 @@ sequenceDiagram
 ### Cómo está hecho
 
 - **Contrato `separa`** (Soroban): ofertas, garantías y pago de cada fecha.
-- **Contrato `fx-oracle`** (solo testnet): precio USD/PEN. `separa` lee el precio de Reflector (`lastprice`), pero Reflector solo publica PEN en mainnet, así que un bot (**feeder**) copia ese precio a un contrato con la misma interfaz en testnet. En mainnet `separa` se despliega apuntando directo a Reflector y este contrato no existe.
+- **Contrato `fx-oracle`** (solo testnet): precio USD/PEN. `separa` lee el precio de Reflector (`lastprice`), pero Reflector solo publica PEN en mainnet, así que un bot (**feeder**) copia ese precio a un contrato con la misma interfaz en testnet. En mainnet `separa` se despliega apuntando directo a Reflector y este contrato no existe. Cada pago usa el último precio antes de su fecha y descarta los de más de 15 minutos (`twap_records`, `max_staleness` en la configuración), así que un precio viejo nunca define un pago. Si el modo presentador fijó un precio de demo, la app lo marca como "precio de demo".
 - **Bot keeper**: liquida los pagos cuando vence cada fecha. Si se cae, cualquiera puede liquidar desde la web.
 - **Web** (Next.js): entrada con huella (passkeys) o billetera Stellar, sin pagar comisiones (relayer para la huella, fee-bump de `/api/sponsor` para billeteras).
 - **Demo**: `/api/demo-taker` acepta ofertas de demo como contraparte y `/api/demo-settle` ejecuta los pagos vencidos de la demo si el keeper tarda.

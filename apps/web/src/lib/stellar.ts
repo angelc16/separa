@@ -57,8 +57,17 @@ export async function call<T>(address: string, contractId: string, method: strin
   }
   const c = await writer(contractId, address);
   const tx = await c[method](args);
-  const sent = await tx.signAndSend();
-  return sent.result as T;
+  await tx.sign();
+  await sponsorSend(tx.signed!.toXDR());
+  return tx.result as T;
+}
+
+/** Envía una transacción firmada por la billetera; Separa paga la comisión con un fee-bump. */
+async function sponsorSend(xdr: string): Promise<string> {
+  const res = await fetch("/api/sponsor", { method: "POST", body: JSON.stringify({ xdr }) });
+  const j = (await res.json().catch(() => null)) as { hash?: string; code?: string } | null;
+  if (!res.ok || !j?.hash) throw new Error(j?.code ?? "SPONSOR_FAILED");
+  return j.hash;
 }
 
 export const usdcAsset = () => new Asset("USDC", IDS.usdcIssuer);
@@ -93,15 +102,19 @@ export async function fundWithFriendbot(address: string) {
   if (!r.ok && r.status !== 400) throw new Error("Friendbot no respondió");
 }
 
+/** Activa la cuenta en testnet si hace falta y habilita el USDC de prueba; la comisión la paga Separa. */
 export async function addUsdcTrustline(address: string) {
   const server = new Horizon.Server(NET.horizonUrl);
-  const acc = await server.loadAccount(address);
+  const acc = await server.loadAccount(address).catch(async () => {
+    await fundWithFriendbot(address);
+    return server.loadAccount(address);
+  });
   const tx = new TransactionBuilder(acc, { fee: "1000", networkPassphrase: NET.passphrase })
     .addOperation(Operation.changeTrust({ asset: usdcAsset() }))
     .setTimeout(120)
     .build();
   const signed = await signWithWallet(tx.toXDR(), address);
-  await server.submitTransaction(TransactionBuilder.fromXDR(signed.signedTxXdr, NET.passphrase));
+  await sponsorSend(signed.signedTxXdr);
 }
 
 export async function ledgerTime(): Promise<number> {
@@ -163,6 +176,7 @@ export function humanError(e: unknown, t: Dict = es): string {
   if (msg === "PASSKEY_CANCELLED") return t.wallet.passkeyCancelled;
   if (msg === "PASSKEY_UNSUPPORTED") return t.wallet.passkeyUnsupported;
   if (msg === "PASSKEY_SESSION_EXPIRED") return t.wallet.passkeyExpired;
+  if (t.api[msg]) return t.api[msg];
   const m = msg.match(/Error\(Contract, #(\d+)\)/);
   if (m) return t.tx.errors[Number(m[1])] ?? msg;
   if (/balance|underfunded|insufficient/i.test(msg)) return t.tx.insufficient;

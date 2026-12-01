@@ -13,7 +13,7 @@ import { useAccount, useConfig, useFaucet, useNow, usePacts, useSpot, useTx } fr
 import { apiMessage, useLang, useT } from "@/lib/i18n";
 import { COVER_LEVELS, type CoverPct, LOT_USD, collateralForMove, rangeForMove, rate, toUnits, usd } from "@/lib/separa";
 import { passkeysSupported } from "@/lib/passkey";
-import { addUsdcTrustline, call, fundWithFriendbot } from "@/lib/stellar";
+import { addUsdcTrustline, call } from "@/lib/stellar";
 import { otherSide, useCase } from "./case";
 import { clsx } from "./clsx";
 import { LangToggle } from "./lang-toggle";
@@ -23,7 +23,7 @@ import { Badge, Button, Card, Field, inputCls, short } from "./ui";
 
 export function Header() {
   const t = useT();
-  const { address, kind, connect, disconnect } = useWallet();
+  const { address, connect, disconnect } = useWallet();
   const acc = useAccount(address);
   return (
     <header className="bg-wall text-wall-ink">
@@ -50,9 +50,6 @@ export function Header() {
                     ? `${acc.data.usdc.toLocaleString(t.locale, { maximumFractionDigits: 2 })} USDC`
                     : "…"}
                 </span>
-                {kind === "classic" && acc.data && (
-                  <span className="hidden text-xs text-wall-muted sm:inline">{acc.data.xlm.toFixed(0)} XLM</span>
-                )}
               </a>
               <button
                 type="button"
@@ -162,7 +159,6 @@ export function Onboarding() {
   const passkeys = usePasskeys();
   const { address, kind, connect } = useWallet();
   const acc = useAccount(address);
-  const fund = useTx(() => fundWithFriendbot(address!), t.onboarding.okXlm);
   const trust = useTx(() => addUsdcTrustline(address!), t.onboarding.okTrust);
   const faucet = useFaucet(address);
 
@@ -186,15 +182,6 @@ export function Onboarding() {
     ),
   };
   const classicOnly = [
-    {
-      done: !!a?.exists && a.xlm > 1,
-      label: t.onboarding.xlm,
-      action: (
-        <Button disabled={fund.isPending} onClick={() => fund.mutate(undefined)}>
-          <Droplets size={14} /> {t.onboarding.xlmBtn}
-        </Button>
-      ),
-    },
     {
       done: !!a?.trustline,
       label: t.onboarding.trust,
@@ -222,7 +209,7 @@ export function Onboarding() {
         </h2>
         <p className="text-sm text-wall-muted">{t.onboarding.subtitle(steps.length)}</p>
       </div>
-      <ol className={clsx("mt-5 grid gap-3", steps.length > 2 ? "md:grid-cols-4" : "md:grid-cols-2")}>
+      <ol className={clsx("mt-5 grid gap-3", steps.length > 2 ? "md:grid-cols-3" : "md:grid-cols-2")}>
         {steps.map((s, i) => {
           const active = i === current;
           return (

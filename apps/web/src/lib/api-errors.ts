@@ -10,7 +10,9 @@ export type ApiErrorCode =
   | "FORBIDDEN_ORIGIN"
   | "RELAYER_FAILED"
   | "DEMO_NOT_TAKEABLE"
-  | "DEMO_TAKE_FAILED";
+  | "DEMO_TAKE_FAILED"
+  | "SPONSOR_REFUSED"
+  | "SPONSOR_FAILED";
 
 export const API_ERRORS_EN: Record<ApiErrorCode, string> = {
   INVALID_ADDRESS: "Invalid Stellar address",
@@ -25,6 +27,8 @@ export const API_ERRORS_EN: Record<ApiErrorCode, string> = {
   RELAYER_FAILED: "The fee relayer did not accept the transaction",
   DEMO_NOT_TAKEABLE: "The demo counterparty only accepts open demo offers (payments every 30 s)",
   DEMO_TAKE_FAILED: "The demo counterparty could not accept the offer",
+  SPONSOR_REFUSED: "Separa only pays fees for Separa operations",
+  SPONSOR_FAILED: "The network rejected the transaction",
 };
 
 export type ApiError = { code: ApiErrorCode; error: string; detail?: string };

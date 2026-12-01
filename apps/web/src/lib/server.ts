@@ -3,6 +3,7 @@ import { CodedError } from "./api-errors";
 import { demoTakeRefusal } from "./demo";
 import type { RelayParams } from "./relay";
 import { type Pact, nextFixing } from "./separa";
+import { sponsorRefusal } from "./sponsor-policy";
 import {
   Asset,
   Horizon,
@@ -10,6 +11,7 @@ import {
   Networks,
   Operation,
   TransactionBuilder,
+  type Transaction,
   contract,
   hash,
   rpc,
@@ -153,4 +155,56 @@ export async function demoSettle(id: bigint): Promise<string | null> {
   if (Number(nextFixing(pact)) > Math.floor(Date.now() / 1000)) return null;
   const sent = await (await separa.settle({ id })).signAndSend();
   return sent.sendTransactionResponse?.hash as string;
+}
+
+/** Cuenta que paga las comisiones de las billeteras externas (fee-bump), derivada de la llave admin. */
+function sponsorKeypair(): Keypair {
+  const admin = secret("SEPARA_ADMIN_SECRET");
+  return Keypair.fromRawEd25519Seed(hash(Buffer.from(`separa-fee-sponsor:${admin.secret()}`)));
+}
+
+const MAX_SPONSORED_FEE = 20_000_000; // 2 XLM por transacción, muy por encima de lo que cuesta un llamado a separa
+
+async function ensureSponsor(kp: Keypair) {
+  const exists = await new Horizon.Server(HORIZON).loadAccount(kp.publicKey()).then(() => true, () => false);
+  if (exists) return;
+  const r = await fetch(`https://friendbot.stellar.org?addr=${kp.publicKey()}`);
+  if (!r.ok && r.status !== 400) throw new Error(`friendbot ${r.status}`);
+}
+
+/** Envuelve la transacción firmada por la billetera en un fee-bump que paga Separa y la envía. */
+export async function sponsorSubmit(xdr: string): Promise<string> {
+  let inner: Transaction;
+  try {
+    const parsed = TransactionBuilder.fromXDR(xdr, PASS);
+    if (!("operations" in parsed) || "innerTransaction" in parsed) throw new Error("fee bump");
+    inner = parsed as Transaction;
+  } catch {
+    throw new CodedError("INVALID_BODY", "not a transaction");
+  }
+  const refusal = sponsorRefusal(inner, {
+    separaId: process.env.NEXT_PUBLIC_SEPARA_ID!,
+    usdcIssuer: process.env.NEXT_PUBLIC_USDC_ISSUER!,
+    passphrase: PASS,
+    maxFee: MAX_SPONSORED_FEE,
+  });
+  if (refusal) throw new CodedError("SPONSOR_REFUSED", refusal);
+
+  const sponsor = sponsorKeypair();
+  await ensureSponsor(sponsor);
+  const bump = TransactionBuilder.buildFeeBumpTransaction(sponsor, "1000", inner, PASS);
+  bump.sign(sponsor);
+
+  const server = new rpc.Server(RPC);
+  const sent = await server.sendTransaction(bump);
+  if (sent.status === "ERROR") throw new CodedError("SPONSOR_FAILED", sent.errorResult?.result().switch().name ?? "send error");
+  for (let i = 0; i < 30; i++) {
+    const r = await server.getTransaction(sent.hash);
+    if (r.status === rpc.Api.GetTransactionStatus.SUCCESS) return sent.hash;
+    if (r.status === rpc.Api.GetTransactionStatus.FAILED) {
+      throw new CodedError("SPONSOR_FAILED", r.resultXdr.result().switch().name);
+    }
+    await new Promise((ok) => setTimeout(ok, 1000));
+  }
+  throw new CodedError("SPONSOR_FAILED", `timeout ${sent.hash}`);
 }

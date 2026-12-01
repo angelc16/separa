@@ -282,6 +282,7 @@ export const en: Dict = {
     DEMO_TAKE_FAILED: "The demo counterparty could not accept the offer. Try again in a moment.",
     SPONSOR_REFUSED: "Separa only pays fees for Separa operations",
     SPONSOR_FAILED: "The network rejected the transaction. Try again in a moment.",
+    RATE_LIMITED: "Too many requests in a row. Try again in a minute.",
   },
 
   landing: {

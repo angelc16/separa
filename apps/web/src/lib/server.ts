@@ -163,7 +163,7 @@ function sponsorKeypair(): Keypair {
   return Keypair.fromRawEd25519Seed(hash(Buffer.from(`separa-fee-sponsor:${admin.secret()}`)));
 }
 
-const MAX_SPONSORED_FEE = 20_000_000; // 2 XLM por transacción, muy por encima de lo que cuesta un llamado a separa
+const MAX_SPONSORED_FEE = 5_000_000; // 0.5 XLM por transacción: holgado para un llamado a separa, acota el abuso
 
 async function ensureSponsor(kp: Keypair) {
   const exists = await new Horizon.Server(HORIZON).loadAccount(kp.publicKey()).then(() => true, () => false);
@@ -190,12 +190,18 @@ export async function sponsorSubmit(xdr: string): Promise<string> {
   });
   if (refusal) throw new CodedError("SPONSOR_REFUSED", refusal);
 
+  const server = new rpc.Server(RPC);
+  if (inner.operations[0].type === "invokeHostFunction") {
+    // Solo se paga lo que de verdad va a pasar: si la simulación falla, la comisión no se gasta.
+    const sim = await server.simulateTransaction(inner);
+    if (rpc.Api.isSimulationError(sim)) throw new CodedError("SPONSOR_FAILED", sim.error.split("\n")[0].slice(0, 200));
+  }
+
   const sponsor = sponsorKeypair();
   await ensureSponsor(sponsor);
   const bump = TransactionBuilder.buildFeeBumpTransaction(sponsor, "1000", inner, PASS);
   bump.sign(sponsor);
 
-  const server = new rpc.Server(RPC);
   const sent = await server.sendTransaction(bump);
   if (sent.status === "ERROR") throw new CodedError("SPONSOR_FAILED", sent.errorResult?.result().switch().name ?? "send error");
   for (let i = 0; i < 30; i++) {

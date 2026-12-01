@@ -12,7 +12,8 @@ export type ApiErrorCode =
   | "DEMO_NOT_TAKEABLE"
   | "DEMO_TAKE_FAILED"
   | "SPONSOR_REFUSED"
-  | "SPONSOR_FAILED";
+  | "SPONSOR_FAILED"
+  | "RATE_LIMITED";
 
 export const API_ERRORS_EN: Record<ApiErrorCode, string> = {
   INVALID_ADDRESS: "Invalid Stellar address",
@@ -29,6 +30,7 @@ export const API_ERRORS_EN: Record<ApiErrorCode, string> = {
   DEMO_TAKE_FAILED: "The demo counterparty could not accept the offer",
   SPONSOR_REFUSED: "Separa only pays fees for Separa operations",
   SPONSOR_FAILED: "The network rejected the transaction",
+  RATE_LIMITED: "Too many requests; try again in a minute",
 };
 
 export type ApiError = { code: ApiErrorCode; error: string; detail?: string };

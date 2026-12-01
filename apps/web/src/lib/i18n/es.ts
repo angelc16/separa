@@ -280,6 +280,7 @@ export const es = {
     DEMO_TAKE_FAILED: "La contraparte de demo no pudo aceptar la oferta. Reintenta en un momento.",
     SPONSOR_REFUSED: "Separa solo paga la comisión de operaciones de Separa",
     SPONSOR_FAILED: "La red rechazó la transacción. Reintenta en un momento.",
+    RATE_LIMITED: "Demasiadas solicitudes seguidas. Reintenta en un minuto.",
   } as Record<string, string>,
 
   landing: {

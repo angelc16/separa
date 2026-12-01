@@ -15,3 +15,11 @@ test("rateLimiter: la ventana se libera con el tiempo", () => {
   assert.equal(allow("a", 59_999), false);
   assert.equal(allow("a", 60_001), true);
 });
+
+test("rateLimiter: al llenarse no resetea a nadie, solo descarta las claves más viejas", () => {
+  const allow = rateLimiter(1, 60_000, 3);
+  allow("victima", 0);
+  for (const k of ["k1", "k2", "k3"]) allow(k, 10);
+  assert.equal(allow("k3", 20), false);
+  assert.equal(allow("k2", 20), false);
+});

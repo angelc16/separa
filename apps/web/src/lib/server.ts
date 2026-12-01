@@ -3,6 +3,7 @@ import { CodedError } from "./api-errors";
 import { demoTakeRefusal } from "./demo";
 import type { RelayParams } from "./relay";
 import { type Pact, nextFixing } from "./separa";
+import { rateLimiter } from "./rate-limit";
 import { sponsorRefusal } from "./sponsor-policy";
 import {
   Asset,
@@ -172,6 +173,8 @@ async function ensureSponsor(kp: Keypair) {
   if (!r.ok && r.status !== 400) throw new Error(`friendbot ${r.status}`);
 }
 
+const allowSource = rateLimiter(20, 60_000);
+
 /** Envuelve la transacción firmada por la billetera en un fee-bump que paga Separa y la envía. */
 export async function sponsorSubmit(xdr: string): Promise<string> {
   let inner: Transaction;
@@ -189,6 +192,7 @@ export async function sponsorSubmit(xdr: string): Promise<string> {
     maxFee: MAX_SPONSORED_FEE,
   });
   if (refusal) throw new CodedError("SPONSOR_REFUSED", refusal);
+  if (!allowSource(inner.source)) throw new CodedError("RATE_LIMITED", inner.source);
 
   const server = new rpc.Server(RPC);
   if (inner.operations[0].type === "invokeHostFunction") {

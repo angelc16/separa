@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Account, Asset, Keypair, Networks, Operation, StrKey, TransactionBuilder, nativeToScVal } from "@stellar/stellar-sdk";
+import { Account, Asset, Keypair, MuxedAccount, Networks, Operation, StrKey, TransactionBuilder, nativeToScVal } from "@stellar/stellar-sdk";
 import { type SponsorPolicy, sponsorRefusal } from "./sponsor-policy.ts";
 
 const user = Keypair.random();
@@ -12,7 +12,9 @@ const policy: SponsorPolicy = { separaId: SEPARA, usdcIssuer: issuer, passphrase
 const build = (ops: ReturnType<typeof Operation.changeTrust>[], fee = "1000", passphrase = Networks.TESTNET) => {
   const b = new TransactionBuilder(new Account(user.publicKey(), "1"), { fee, networkPassphrase: passphrase });
   ops.forEach((op) => b.addOperation(op));
-  return b.setTimeout(60).build();
+  const tx = b.setTimeout(60).build();
+  tx.sign(user);
+  return tx;
 };
 
 const invoke = (contract: string, fn: string) =>
@@ -41,4 +43,24 @@ test("no patrocina pagos, varias operaciones, otra red ni comisiones altas", () 
   assert.equal(sponsorRefusal(build([invoke(SEPARA, "settle"), invoke(SEPARA, "settle")]), policy), "operations");
   assert.equal(sponsorRefusal(build([invoke(SEPARA, "settle")], "1000", Networks.PUBLIC), policy), "network");
   assert.equal(sponsorRefusal(build([invoke(SEPARA, "settle")], "30000000"), policy), "fee");
+});
+
+test("solo patrocina transacciones firmadas por su cuenta de origen", () => {
+  const unsigned = new TransactionBuilder(new Account(user.publicKey(), "1"), { fee: "1000", networkPassphrase: Networks.TESTNET })
+    .addOperation(invoke(SEPARA, "settle"))
+    .setTimeout(60)
+    .build();
+  assert.equal(sponsorRefusal(unsigned, policy), "signature");
+  unsigned.sign(Keypair.random());
+  assert.equal(sponsorRefusal(unsigned, policy), "signature");
+});
+
+test("no patrocina orígenes muxed (M…), que esquivarían el límite por cuenta", () => {
+  const muxed = new MuxedAccount(new Account(user.publicKey(), "1"), "7");
+  const tx = new TransactionBuilder(muxed, { fee: "1000", networkPassphrase: Networks.TESTNET })
+    .addOperation(invoke(SEPARA, "settle"))
+    .setTimeout(60)
+    .build();
+  tx.sign(user);
+  assert.equal(sponsorRefusal(tx, policy), "source");
 });

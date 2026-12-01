@@ -35,7 +35,9 @@ export function Header() {
           <Link href="/#como-funciona" className="hidden text-[0.9375rem] hover:underline sm:inline">
             {t.header.how}
           </Link>
-          <LangToggle />
+          <div className="hidden sm:block">
+            <LangToggle />
+          </div>
           {address ? (
             <div className="inline-flex min-w-0 items-center rounded-full border border-wall-muted/40 text-sm">
               <a
@@ -80,6 +82,7 @@ export function AppFooter() {
   const t = useT();
   return (
     <footer className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 pb-8 text-sm text-muted sm:px-6">
+      <LangToggle tone="light" className="sm:hidden" />
       <span>{t.common.footerLeft}</span>
       <span>{t.common.footerRight}</span>
     </footer>

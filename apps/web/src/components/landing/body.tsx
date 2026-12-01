@@ -55,7 +55,9 @@ export function LandingBody() {
             <a href="#como-funciona" className={s.navHow}>
               {t.navHow}
             </a>
-            <LangToggle />
+            <span className="hidden sm:inline-flex">
+              <LangToggle />
+            </span>
             <Link href="/app" className={s.btnLight}>
               {t.openApp}
             </Link>
@@ -119,6 +121,9 @@ export function LandingBody() {
           <LogoMark size={20} /> {t.footTagline}
         </span>
         <span className={s.footLinks}>
+          <span className="sm:hidden">
+            <LangToggle tone="light" />
+          </span>
           <a href="#como-funciona">{t.navHow}</a>
           <a href="#dia-de-pago">{t.footPayDay}</a>
           <a href="#preguntas">{t.footFaq}</a>

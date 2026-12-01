@@ -42,6 +42,10 @@ Las garantías están en un contrato en Stellar, no en una cuenta de Separa.
 
 ## Pruébalo
 
+**En un minuto:** abre la app y pulsa **Pruébalo**. Se crea tu cuenta con huella, recibes dólares de prueba, publicas un precio de S/ 3.70 y una contraparte de demo lo acepta. El dólar se mueve solo y ves 5 pagos reales en la red de prueba, uno cada 30 s, en **Mis acuerdos**.
+
+**Paso a paso, con dos personas:**
+
 1. Abre la app → **Entrar** → **Crear cuenta con huella**. No instalas nada.
 2. Pide **5,000 USDC** de prueba.
 3. Publica una oferta (por ejemplo, 5 pagos de 30 s) o acepta una del **Mercado**.
@@ -49,7 +53,33 @@ Las garantías están en un contrato en Stellar, no en una cuenta de Separa.
 5. En **Modo presentador**, pulsa **Reproducir**: el dólar se mueve solo y los pagos se liquidan cada 30 s.
 6. En **Mis acuerdos** ves el resultado.
 
-En la demo los "meses" duran 30 segundos.
+En la demo los "meses" duran 30 segundos. La contraparte de demo es una cuenta de Separa que solo existe en testnet y solo acepta ofertas de demo.
+
+## Sin comisiones
+
+Nunca necesitas XLM para usar Separa:
+
+- **Con huella**, tu cuenta es un contrato y un relayer paga cada transacción.
+- **Con una billetera Stellar** (Freighter y otras), firmas tu transacción y Separa la envuelve en un *fee-bump* que paga la comisión. En testnet la cuenta se activa sola. Separa solo paga operaciones de Separa: publicar, aceptar, pagar, cancelar y habilitar el USDC de prueba.
+
+## Cómo funciona por dentro
+
+```mermaid
+sequenceDiagram
+  actor A as Quien paga en dólares
+  actor B as Quien cobra en dólares
+  participant S as Contrato separa
+  participant R as Reflector (precio del dólar)
+  A->>S: Publica S/ 3.50 y deja su garantía
+  B->>S: Acepta y deja la misma garantía
+  loop En cada fecha de pago
+    S->>R: ¿A cuánto está el dólar?
+    S->>A: Si subió, le paga la diferencia desde la garantía de B
+    S->>B: Si bajó, le paga la diferencia desde la garantía de A
+  end
+  S->>A: Devuelve lo que queda de su garantía
+  S->>B: Devuelve lo que queda de su garantía
+```
 
 ---
 
@@ -60,7 +90,8 @@ En la demo los "meses" duran 30 segundos.
 - **Contrato `separa`** (Soroban): ofertas, garantías y pago de cada fecha.
 - **Contrato `fx-oracle`** (solo testnet): precio USD/PEN. `separa` lee el precio de Reflector (`lastprice`), pero Reflector solo publica PEN en mainnet, así que un bot (**feeder**) copia ese precio a un contrato con la misma interfaz en testnet. En mainnet `separa` se despliega apuntando directo a Reflector y este contrato no existe.
 - **Bot keeper**: liquida los pagos cuando vence cada fecha. Si se cae, cualquiera puede liquidar desde la web.
-- **Web** (Next.js): entrada con huella (passkeys) o billetera Stellar, sin pagar comisiones.
+- **Web** (Next.js): entrada con huella (passkeys) o billetera Stellar, sin pagar comisiones (relayer para la huella, fee-bump de `/api/sponsor` para billeteras).
+- **Demo**: `/api/demo-taker` acepta ofertas de demo como contraparte y `/api/demo-settle` ejecuta los pagos vencidos de la demo si el keeper tarda.
 
 Las garantías usan un USDC de prueba emitido por el propio proyecto. El faucet de Circle da 20 USDC cada 2 horas por dirección, y una garantía realista (US$ 800 al mes por 6 meses, protegido al 20%) pide US$ 1,200 por persona. Con un token propio, cada cuenta nueva recibe 5,000 USDC al instante. El contrato recibe el token en el constructor, así que pasar al USDC de Circle es solo volver a desplegarlo.
 

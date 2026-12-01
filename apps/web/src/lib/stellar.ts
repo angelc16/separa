@@ -124,23 +124,28 @@ export async function ledgerTime(): Promise<number> {
   return Number(l.ledgers[0]?.ledgerCloseTime ?? Math.floor(Date.now() / 1000));
 }
 
-export type Settlement = { period: number; price: bigint; payout: bigint; at: string };
+export type Settlement = { period: number; price: bigint; payout: bigint; at: string; tx: string };
+
+export type PactEventName = "offer_created" | "pact_matched" | "period_settled" | "pact_finished";
+export type PactEvent = { name: PactEventName; value: Record<string, unknown>; at: string; tx: string };
 
 const LEDGER_SECS = 5;
 
-export async function pactHistory(id: bigint, sinceTs: number): Promise<Settlement[] | null> {
+/**
+ * Eventos del contrato para un acuerdo, desde `sinceTs`. Devuelve null si ya salieron de la ventana
+ * de retención del RPC (en testnet, unos 7 días).
+ */
+export async function pactEvents(id: bigint, sinceTs: number, names: PactEventName[]): Promise<PactEvent[] | null> {
   const server = new rpc.Server(NET.rpcUrl);
   const latest = await server.getLatestLedger();
   const nowTs = Math.floor(Date.now() / 1000);
   let start = latest.sequence - Math.ceil((nowTs - sinceTs) / LEDGER_SECS) - 720;
+  const idTopic = nativeToScVal(id, { type: "u64" }).toXDR("base64");
   const filters = [
     {
       type: "contract" as const,
       contractIds: [IDS.separa],
-      topics: [[
-        nativeToScVal("period_settled", { type: "symbol" }).toXDR("base64"),
-        nativeToScVal(id, { type: "u64" }).toXDR("base64"),
-      ]],
+      topics: names.map((n) => [nativeToScVal(n, { type: "symbol" }).toXDR("base64"), idTopic]),
     },
   ];
   let res: rpc.Api.GetEventsResponse;
@@ -155,17 +160,35 @@ export async function pactHistory(id: bigint, sinceTs: number): Promise<Settleme
     start = oldest + 1;
     res = await server.getEvents({ startLedger: start, filters, limit: 100 });
   }
-  const out: Settlement[] = [];
+  const out: PactEvent[] = [];
   for (let page = 0; page < 30; page++) {
     for (const e of res.events) {
-      const v = scValToNative(e.value) as { period: number; price: bigint; payout: bigint };
-      out.push({ period: Number(v.period), price: BigInt(v.price), payout: BigInt(v.payout), at: e.ledgerClosedAt });
+      out.push({
+        name: scValToNative(e.topic[0]) as PactEventName,
+        value: scValToNative(e.value) as Record<string, unknown>,
+        at: e.ledgerClosedAt,
+        tx: e.txHash,
+      });
     }
     const cursorLedger = res.cursor ? Number(BigInt(res.cursor.split("-")[0]) >> 32n) : Infinity;
     if (!res.cursor || cursorLedger >= res.latestLedger - 1) break;
     res = await server.getEvents({ filters, cursor: res.cursor, limit: 100 });
   }
-  return out.sort((a, b) => a.period - b.period);
+  return out;
+}
+
+export async function pactHistory(id: bigint, sinceTs: number): Promise<Settlement[] | null> {
+  const events = await pactEvents(id, sinceTs, ["period_settled"]);
+  if (!events) return null;
+  return events
+    .map((e) => ({
+      period: Number(e.value.period),
+      price: BigInt(e.value.price as bigint),
+      payout: BigInt(e.value.payout as bigint),
+      at: e.at,
+      tx: e.tx,
+    }))
+    .sort((a, b) => a.period - b.period);
 }
 
 export function humanError(e: unknown, t: Dict = es): string {

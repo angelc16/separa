@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ExternalLink } from "lucide-react";
+import Link from "next/link";
 import { IDS, explorer } from "@/lib/config";
 import { pactResult, useAccount, useFaucet, useNow, usePactHistory, usePacts, useSpot, useTotalResult, useTx } from "@/lib/hooks";
 import {
@@ -31,7 +32,7 @@ import { Badge, Button, Card, short } from "./ui";
 
 const toneOf = (v: bigint) => (v > 0n ? "text-good" : v < 0n ? "text-loss" : "text-muted");
 
-const fmtPeriod = (s: bigint, t: Dict) => {
+export const fmtPeriod = (s: bigint, t: Dict) => {
   const n = Number(s);
   if (n < 60) return t.common.sec(n);
   if (n < 3600) return t.common.min(Math.round(n / 60));
@@ -47,7 +48,7 @@ const fmtLeft = (secs: number) => {
 
 const volume = (p: Pact) => p.notional * BigInt(p.periods);
 
-const coverPct = (p: Pact) => Math.round(coveredMove(Number(p.notional), p.periods, Number(p.collateral)));
+export const coverPct = (p: Pact) => Math.round(coveredMove(Number(p.notional), p.periods, Number(p.collateral)));
 
 const isDemoPeriod = (p: Pact) => p.period_secs < 3600n;
 
@@ -377,7 +378,9 @@ function PactRow({ p, me, now, spot, onSettle, onCancel, busy }: {
     <li className="rounded-xl bg-sand p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="font-semibold">#{String(p.id)}</span>
+          <Link href={`/acuerdo/${p.id}`} className="font-semibold underline-offset-4 hover:underline" title={t.agreement.publicLink}>
+            #{String(p.id)}
+          </Link>
           <Badge tone={tone[p.status.tag]}>{t.status[p.status.tag]}</Badge>
           <Badge>{t.side.label[side]}</Badge>
         </div>

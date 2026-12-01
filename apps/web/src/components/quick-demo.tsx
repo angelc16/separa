@@ -2,6 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Fingerprint, Play, RotateCcw } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { DEMO_MODE, IDS } from "@/lib/config";
@@ -156,6 +157,14 @@ export function QuickDemo() {
       {run.phase === "done" ? (
         <p className="mt-4 text-sm font-medium">
           {finished ? t.quick.finished : `${t.quick.done} ${t.quick.running}`}
+          {pactId !== null && (
+            <>
+              {" "}
+              <Link className="underline underline-offset-4" href={`/acuerdo/${pactId}`} target="_blank">
+                {t.quick.publicPage}
+              </Link>
+            </>
+          )}
         </p>
       ) : (
         <Button className="mt-4 w-full sm:w-auto" loading={busy} disabled={busy} onClick={start}>

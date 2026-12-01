@@ -66,6 +66,12 @@ export const es = {
     ago: (d: string) => `hace ${d}`,
     note: "Con este precio se calculan los pagos. No es el de tu banco ni el de SBS: tú sigues cambiando donde siempre, así que la cobertura es aproximada.",
     seeOracle: "ver la fuente",
+    method: (n: number, mins: number) =>
+      `${n === 1 ? "Cada pago usa el último precio" : `Cada pago usa el promedio de los últimos ${n} precios`} antes de su fecha y descarta los de más de ${mins} min.`,
+    demoPrice: "precio de demo",
+    demoNote: "Ahora rige un precio de demo del modo presentador; vuelve al real al terminar.",
+    mainnet: "Reflector en mainnet",
+    testnetCopy: "copia en la red de prueba",
   },
 
   onboarding: {

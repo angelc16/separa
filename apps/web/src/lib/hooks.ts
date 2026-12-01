@@ -3,7 +3,7 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { IDS } from "./config";
+import { IDS, PEN } from "./config";
 import { apiMessage, useT } from "./i18n";
 import { type Config, type Pact, myCollateral, mySide, payoutFor } from "./separa";
 import { type Settlement, accountInfo, humanError, pactHistory, read } from "./stellar";
@@ -15,6 +15,14 @@ export function useSpot() {
       const [price, ts] = await read<[bigint, bigint]>(IDS.separa, "spot");
       return { price, ts: Number(ts) };
     },
+  });
+}
+
+/** Precio de demo activo en el oráculo de testnet (modo presentador), o null si rige el precio real. */
+export function useDemoOverride() {
+  return useQuery({
+    queryKey: ["override"],
+    queryFn: async () => (await read<bigint | undefined>(IDS.oracle, "get_override", { asset: PEN })) ?? null,
   });
 }
 

@@ -19,6 +19,10 @@ export const PASSKEY = {
   relayerUrl: "/api/send",
 };
 
+/** Contrato de Reflector (precios FX) en mainnet: de ahí copia el precio el bot de testnet. */
+export const REFLECTOR_MAINNET = "CBKGPWGKSKZF52CFHMTRR23TBWTPMRDIYZ4O2P5VS65BMHYH4DXMCJZC";
+export const explorerMainnet = (id: string) => `https://stellar.expert/explorer/public/contract/${id}`;
+
 export const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
 export const PEN = { tag: "Other", values: ["PEN"] } as const;

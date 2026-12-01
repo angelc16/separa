@@ -6,10 +6,10 @@ import { Check, ChevronDown, Droplets, ExternalLink, Fingerprint, Link2, LogOut,
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { DEMO_MODE, IDS, explorer, explorerAddress } from "@/lib/config";
+import { DEMO_MODE, IDS, REFLECTOR_MAINNET, explorer, explorerAddress, explorerMainnet } from "@/lib/config";
 import { DEMO_OFFER } from "@/lib/demo";
 import { SCRIPT, playScript, postDemoPrice, stopScript, useScript } from "@/lib/demo-script";
-import { useAccount, useConfig, useFaucet, useNow, usePacts, useSpot, useTx } from "@/lib/hooks";
+import { useAccount, useConfig, useDemoOverride, useFaucet, useNow, usePacts, useSpot, useTx } from "@/lib/hooks";
 import { apiMessage, useLang, useT } from "@/lib/i18n";
 import { COVER_LEVELS, type CoverPct, LOT_USD, collateralForMove, rangeForMove, rate, toUnits, usd } from "@/lib/separa";
 import { passkeysSupported } from "@/lib/passkey";
@@ -92,26 +92,43 @@ export function AppFooter() {
 export function SpotCard() {
   const { t, lang } = useLang();
   const spot = useSpot();
+  const cfg = useConfig();
+  const demo = useDemoOverride();
   const now = useNow();
   const age = spot.data && now ? Math.max(0, now - spot.data.ts) : null;
+  const read = spot.data
+    ? new Date(spot.data.ts * 1000).toLocaleTimeString(t.locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+    : null;
   return (
     <Card title={t.spot.title} subtitle={t.spot.subtitle}>
-      <div className="flex items-end gap-3">
+      <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
         <span className="font-title text-5xl tracking-tight tabular-nums">
           {spot.data ? `S/ ${rate(spot.data.price)}` : spot.isError ? t.spot.noPrice : "…"}
         </span>
-        {age !== null && (
-          <Badge tone={age > 900 ? "red" : "emerald"}>
-            {age > 900
-              ? t.spot.stale
-              : t.spot.ago(formatDistanceToNowStrict(spot.data!.ts * 1000, { locale: lang === "en" ? enUS : esLocale }))}
-          </Badge>
+        {demo.data != null ? (
+          <Badge tone="amber">{t.spot.demoPrice}</Badge>
+        ) : (
+          age !== null && (
+            <Badge tone={age > 900 ? "red" : "emerald"}>
+              {age > 900
+                ? t.spot.stale
+                : t.spot.ago(formatDistanceToNowStrict(spot.data!.ts * 1000, { locale: lang === "en" ? enUS : esLocale }))}
+            </Badge>
+          )
         )}
+        {read && <span className="text-xs text-muted tabular-nums">{read}</span>}
       </div>
-      <p className="mt-3 text-xs text-muted">
-        {t.spot.note}{" "}
+      {demo.data != null && <p className="mt-2 text-sm text-accent-deep">{t.spot.demoNote}</p>}
+      {cfg.data && (
+        <p className="mt-3 text-sm">{t.spot.method(cfg.data.twap_records, Math.round(Number(cfg.data.max_staleness) / 60))}</p>
+      )}
+      <p className="mt-2 text-xs text-muted">{t.spot.note}</p>
+      <p className="mt-2 flex flex-wrap gap-x-4 text-xs text-muted">
+        <a className="-my-3 inline-flex items-center gap-0.5 py-3 underline" href={explorerMainnet(REFLECTOR_MAINNET)} target="_blank">
+          {t.spot.mainnet} <ExternalLink size={11} />
+        </a>
         <a className="-my-3 inline-flex items-center gap-0.5 py-3 underline" href={explorer("contract", IDS.oracle)} target="_blank">
-          {t.spot.seeOracle} <ExternalLink size={11} />
+          {t.spot.testnetCopy} <ExternalLink size={11} />
         </a>
       </p>
     </Card>

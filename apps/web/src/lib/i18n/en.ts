@@ -68,6 +68,12 @@ export const en: Dict = {
     ago: (d: string) => `${d} ago`,
     note: "Payments are calculated with this price. It isn't your bank's or SBS's: you keep exchanging where you always do, so the hedge is approximate.",
     seeOracle: "see the source",
+    method: (n: number, mins: number) =>
+      `${n === 1 ? "Each payment uses the last price" : `Each payment uses the average of the last ${n} prices`} before its date and ignores prices older than ${mins} min.`,
+    demoPrice: "demo price",
+    demoNote: "A presenter-mode demo price is active; it goes back to the real one when the demo ends.",
+    mainnet: "Reflector on mainnet",
+    testnetCopy: "copy on the test network",
   },
 
   onboarding: {

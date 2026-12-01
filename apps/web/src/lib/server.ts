@@ -62,12 +62,24 @@ export async function relay(params: RelayParams): Promise<{ status: number; body
   const key = process.env.RELAYER_API_KEY;
   if (!key) throw new CodedError("SERVER_MISCONFIGURED", "Missing RELAYER_API_KEY on the server");
   const base = (process.env.RELAYER_URL ?? "https://channels.openzeppelin.com/testnet").replace(/\/+$/, "");
-  const res = await fetch(`${base}/`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    body: JSON.stringify({ params }),
-  });
-  return { status: res.status, body: await res.json().catch(() => null) };
+  // El relayer de testnet a veces falla de forma pasajera. Reintentar es seguro: la autorización de
+  // Soroban lleva nonce, así que la misma transacción no puede ejecutarse dos veces.
+  let last: { status: number; body: unknown } = { status: 502, body: null };
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt > 0) await new Promise((ok) => setTimeout(ok, 1_000 * attempt));
+    try {
+      const res = await fetch(`${base}/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+        body: JSON.stringify({ params }),
+      });
+      last = { status: res.status, body: await res.json().catch(() => null) };
+      if (res.status < 500 && last.body !== null) return last;
+    } catch {
+      last = { status: 502, body: null };
+    }
+  }
+  return last;
 }
 
 export async function setDemoPrice(penPerUsd: number | null) {

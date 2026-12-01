@@ -58,11 +58,11 @@ En la demo los "meses" duran 30 segundos.
 ### Cómo está hecho
 
 - **Contrato `separa`** (Soroban): ofertas, garantías y pago de cada fecha.
-- **Contrato `fx-oracle`**: precio USD/PEN. Reflector solo publica PEN en mainnet, así que un bot (**feeder**) lo copia a testnet.
+- **Contrato `fx-oracle`** (solo testnet): precio USD/PEN. `separa` lee el precio de Reflector (`lastprice`), pero Reflector solo publica PEN en mainnet, así que un bot (**feeder**) copia ese precio a un contrato con la misma interfaz en testnet. En mainnet `separa` se despliega apuntando directo a Reflector y este contrato no existe.
 - **Bot keeper**: liquida los pagos cuando vence cada fecha. Si se cae, cualquiera puede liquidar desde la web.
 - **Web** (Next.js): entrada con huella (passkeys) o billetera Stellar, sin pagar comisiones.
 
-Las garantías usan un USDC de prueba emitido por el propio proyecto.
+Las garantías usan un USDC de prueba emitido por el propio proyecto. El faucet de Circle da 20 USDC cada 2 horas por dirección, y una garantía realista (US$ 800 al mes por 6 meses, protegido al 20%) pide US$ 1,200 por persona. Con un token propio, cada cuenta nueva recibe 5,000 USDC al instante. El contrato recibe el token en el constructor, así que pasar al USDC de Circle es solo volver a desplegarlo.
 
 | Contrato en testnet | Dirección |
 | --- | --- |
@@ -91,6 +91,11 @@ cd apps/web && npm test     # web
 
 ### Límites del prototipo
 
-- El administrador controla el precio del oráculo de testnet, y con eso cuánto paga cada uno. Para dinero real haría falta una multifirma y un feed de PEN nativo.
+- En testnet el precio pasa por `fx-oracle`, que firma el administrador. En mainnet no hace falta: `separa` lee Reflector directamente.
 - En la demo, cualquiera puede mover el precio desde la web. Hay que apagar ese modo antes de un despliegue público.
 - Falta revisar el encaje regulatorio de un contrato a plazo entre personas.
+
+### Ideas a futuro
+
+- Entrar también con correo o Google, como alternativa cuando el navegador no permite usar la huella.
+- Que las garantías generen rendimiento en Blend mientras esperan cada fecha de pago, sin perder la disponibilidad para pagar.

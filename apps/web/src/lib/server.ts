@@ -112,8 +112,8 @@ function demoTakerKeypair(): Keypair {
 
 export const demoTakerAddress = () => demoTakerKeypair().publicKey();
 
-/** Crea la cuenta de la contraparte de demo si falta (XLM + trustline) y devuelve su saldo de USDC. */
-async function ensureDemoAccount(kp: Keypair): Promise<bigint> {
+/** Crea una cuenta de Separa en testnet si falta (XLM + trustline de USDC) y devuelve su saldo de USDC. */
+async function ensureClassicAccount(kp: Keypair): Promise<bigint> {
   const server = new Horizon.Server(HORIZON);
   const issuer = secret("USDC_ISSUER_SECRET").publicKey();
   let acc = await server.loadAccount(kp.publicKey()).catch(() => null);
@@ -147,7 +147,7 @@ async function separaAs(kp: Keypair) {
 
 export async function demoTake(id: bigint): Promise<string> {
   const bot = demoTakerKeypair();
-  const balance = await ensureDemoAccount(bot);
+  const balance = await ensureClassicAccount(bot);
   const separa = await separaAs(bot);
   const pact = (await separa.get_pact({ id })).result as Pact;
   const refusal = demoTakeRefusal(pact, bot.publicKey(), Math.floor(Date.now() / 1000));
@@ -161,7 +161,7 @@ export async function demoTake(id: bigint): Promise<string> {
 /** Respaldo del keeper para la demo: ejecuta los pagos vencidos de un acuerdo de demo (settle es abierto a cualquiera). */
 export async function demoSettle(id: bigint): Promise<string | null> {
   const bot = demoTakerKeypair();
-  await ensureDemoAccount(bot);
+  await ensureClassicAccount(bot);
   const separa = await separaAs(bot);
   const pact = (await separa.get_pact({ id })).result as Pact;
   if (pact.status.tag !== "Active" || pact.period_secs > 60n) throw new CodedError("DEMO_NOT_TAKEABLE", "not_demo_pact");
@@ -202,6 +202,8 @@ export async function sponsorSubmit(xdr: string): Promise<string> {
     usdcIssuer: process.env.NEXT_PUBLIC_USDC_ISSUER!,
     passphrase: PASS,
     maxFee: MAX_SPONSORED_FEE,
+    usdcSac: process.env.NEXT_PUBLIC_USDC_ID!,
+    payoutPartner: payoutPartnerKeypair().publicKey(),
   });
   if (refusal) throw new CodedError("SPONSOR_REFUSED", refusal);
   if (!allowSource(inner.source)) throw new CodedError("RATE_LIMITED", inner.source);
@@ -229,4 +231,17 @@ export async function sponsorSubmit(xdr: string): Promise<string> {
     await new Promise((ok) => setTimeout(ok, 1000));
   }
   throw new CodedError("SPONSOR_FAILED", `timeout ${sent.hash}`);
+}
+
+/** Socio de pago simulado para el cobro en Yape/Plin: recibe el USDC en testnet; el depósito en soles no ocurre. */
+function payoutPartnerKeypair(): Keypair {
+  const admin = secret("SEPARA_ADMIN_SECRET");
+  return Keypair.fromRawEd25519Seed(hash(Buffer.from(`separa-payout-partner:${admin.secret()}`)));
+}
+
+/** Dirección del socio de pago, con su cuenta y trustline listas para recibir USDC. */
+export async function payoutPartnerAddress(): Promise<string> {
+  const kp = payoutPartnerKeypair();
+  await ensureClassicAccount(kp);
+  return kp.publicKey();
 }

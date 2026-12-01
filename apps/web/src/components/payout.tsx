@@ -1,0 +1,190 @@
+"use client";
+
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Banknote, ExternalLink } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { IDS, explorerAddress } from "@/lib/config";
+import { useAccount, useSpot } from "@/lib/hooks";
+import { useT } from "@/lib/i18n";
+import { maskPhone, payoutQuote, validPhone } from "@/lib/payout";
+import { toUnits } from "@/lib/separa";
+import { call, humanError } from "@/lib/stellar";
+import { clsx } from "./clsx";
+import { useWallet } from "./providers";
+import { Button, Field, inputCls } from "./ui";
+
+const APPS = ["Yape", "Plin"] as const;
+type App = (typeof APPS)[number];
+
+function usePayoutPartner(enabled: boolean) {
+  return useQuery({
+    queryKey: ["payout-partner"],
+    queryFn: async () => {
+      const r = await fetch("/api/payout");
+      if (!r.ok) throw new Error("SERVER_MISCONFIGURED");
+      return ((await r.json()) as { address: string }).address;
+    },
+    enabled,
+    refetchInterval: false,
+    staleTime: Infinity,
+  });
+}
+
+/** "Pasar a soles": cobro simulado en Yape o Plin. Solo aparece si hay USDC para pasar. */
+export function PayoutButton() {
+  const t = useT();
+  const { address } = useWallet();
+  const acc = useAccount(address);
+  const [open, setOpen] = useState(false);
+  if (!address || (acc.data?.usdc ?? 0) < 1) return null;
+  return (
+    <>
+      <Button variant="ghost" className="mt-2 whitespace-nowrap" onClick={() => setOpen(true)}>
+        <Banknote size={14} /> {t.payout.button}
+      </Button>
+      {open && <PayoutSheet onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+function PayoutSheet({ onClose }: { onClose: () => void }) {
+  const t = useT();
+  const qc = useQueryClient();
+  const { address } = useWallet();
+  const acc = useAccount(address);
+  const spot = useSpot();
+  const partner = usePayoutPartner(true);
+  const ref = useRef<HTMLDialogElement>(null);
+  const balance = acc.data?.usdc ?? 0;
+  const [app, setApp] = useState<App>("Yape");
+  const [phone, setPhone] = useState("");
+  const [amountInput, setAmount] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<{ pen: number; app: App; phone: string } | null>(null);
+
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+  }, []);
+
+  const amount = amountInput === null ? Math.floor(Math.min(balance, 100) * 100) / 100 : Number(amountInput);
+  const rate = spot.data ? Number(spot.data.price) / 1e7 : 0;
+  const quote = payoutQuote(amount > 0 ? amount : 0, rate);
+  const phoneOk = validPhone(phone);
+  const amountOk = amount > 0 && amount <= balance;
+  const fmt = (n: number) => n.toLocaleString(t.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const send = async () => {
+    if (!address || !partner.data) return;
+    setBusy(true);
+    try {
+      await call(address, IDS.usdc, "transfer", { from: address, to: partner.data, amount: toUnits(amount) });
+      setDone({ pen: quote.pen, app, phone });
+      await qc.invalidateQueries();
+    } catch (e) {
+      toast.error(humanError(e, t));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby="payout-title"
+      onClose={onClose}
+      onCancel={(e) => busy && e.preventDefault()}
+      onClick={(e) => e.target === ref.current && !busy && ref.current.close()}
+      className="mx-auto mb-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-2xl bg-paper p-0 text-left text-ink backdrop:bg-ink/50 sm:m-auto sm:w-[min(28rem,calc(100vw-2rem))] sm:rounded-2xl"
+    >
+      <div className="p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <h2 id="payout-title" className="font-title text-2xl leading-tight">
+          {t.payout.title}
+        </h2>
+        <p className="mt-1 text-sm text-muted">{t.payout.subtitle}</p>
+
+        {done ? (
+          <div className="mt-5 space-y-3" role="status">
+            <p className="rounded-xl bg-good/10 p-4 font-semibold text-good">
+              {t.payout.done(fmt(done.pen), done.app, maskPhone(done.phone))}
+            </p>
+            <p className="text-sm text-muted">{t.payout.doneNote}</p>
+            {address && (
+              <a className="inline-flex items-center gap-1 text-sm underline underline-offset-4" href={explorerAddress(address)} target="_blank">
+                {t.payout.seeAccount} <ExternalLink size={12} />
+              </a>
+            )}
+            <Button className="w-full" onClick={() => ref.current?.close()}>
+              {t.payout.close}
+            </Button>
+          </div>
+        ) : (
+          <>
+            <fieldset className="mt-5">
+              <legend className="text-sm font-semibold">{t.payout.app}</legend>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                {APPS.map((a) => (
+                  <button
+                    key={a}
+                    type="button"
+                    aria-pressed={app === a}
+                    disabled={busy}
+                    onClick={() => setApp(a)}
+                    className={clsx(
+                      "min-h-11 rounded-lg border text-sm font-semibold transition",
+                      app === a ? "border-ink bg-ink text-sand" : "border-ink/20",
+                    )}
+                  >
+                    {a}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            <div className="mt-4 grid gap-3">
+              <Field label={t.payout.phone} hint={t.payout.phoneHint}>
+                <input
+                  className={inputCls}
+                  inputMode="tel"
+                  autoComplete="tel-national"
+                  placeholder="987 654 321"
+                  value={phone}
+                  disabled={busy}
+                  onChange={(e) => setPhone(e.target.value)}
+                />
+              </Field>
+              <Field label={t.payout.amount} hint={t.payout.balance(fmt(balance))}>
+                <input
+                  className={inputCls}
+                  inputMode="decimal"
+                  value={amountInput ?? String(amount)}
+                  disabled={busy}
+                  onChange={(e) => setAmount(e.target.value)}
+                />
+              </Field>
+            </div>
+
+            <div className="mt-4 space-y-1.5 rounded-xl bg-sand p-4 text-sm tabular-nums" aria-live="polite">
+              <p>{t.payout.rate(rate ? rate.toFixed(4) : "…")}</p>
+              <p className="text-muted">{t.payout.fee(fmt(quote.fee))}</p>
+              <p className="border-t border-ink/10 pt-2 text-base font-semibold">{t.payout.youGet(app, fmt(quote.pen))}</p>
+            </div>
+
+            {phone && !phoneOk && <p className="mt-2 text-sm text-loss">{t.payout.invalidPhone}</p>}
+            {!amountOk && <p className="mt-2 text-sm text-loss">{t.payout.invalidAmount}</p>}
+
+            <div className="mt-5 grid grid-cols-[auto_1fr] gap-2">
+              <Button variant="ghost" disabled={busy} onClick={() => ref.current?.close()}>
+                {t.payout.cancel}
+              </Button>
+              <Button loading={busy} disabled={busy || !phoneOk || !amountOk || !rate || !partner.data} onClick={() => void send()}>
+                {busy ? t.payout.sending : t.payout.confirm(app)}
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
+    </dialog>
+  );
+}

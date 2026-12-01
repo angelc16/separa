@@ -1,7 +1,15 @@
 import { Address, Asset, Keypair, StrKey, type Transaction } from "@stellar/stellar-sdk";
 
 /** Qué transacciones de billeteras externas paga Separa con un fee-bump. */
-export type SponsorPolicy = { separaId: string; usdcIssuer: string; passphrase: string; maxFee: number };
+export type SponsorPolicy = {
+  separaId: string;
+  usdcIssuer: string;
+  passphrase: string;
+  maxFee: number;
+  /** USDC de prueba (contrato SAC) y socio de pago: se patrocina enviarle USDC para el cobro en Yape simulado. */
+  usdcSac?: string;
+  payoutPartner?: string;
+};
 
 const SPONSORED_FUNCTIONS = new Set(["create_offer", "take_offer", "settle", "cancel_offer", "expire_offer"]);
 
@@ -14,6 +22,7 @@ export type SponsorRefusal =
   | "contract"
   | "function"
   | "asset"
+  | "destination"
   | "fee";
 
 /** Firmada por su cuenta de origen: así nadie gasta el cupo de otra cuenta con transacciones ajenas. */
@@ -41,8 +50,16 @@ export function sponsorRefusal(tx: Transaction, policy: SponsorPolicy): SponsorR
   if (op.type === "invokeHostFunction") {
     if (op.func.switch().name !== "hostFunctionTypeInvokeContract") return "operation";
     const call = op.func.invokeContract();
-    if (Address.fromScAddress(call.contractAddress()).toString() !== policy.separaId) return "contract";
-    return SPONSORED_FUNCTIONS.has(call.functionName().toString()) ? null : "function";
+    const target = Address.fromScAddress(call.contractAddress()).toString();
+    const fn = call.functionName().toString();
+    if (policy.usdcSac && policy.payoutPartner && target === policy.usdcSac) {
+      if (fn !== "transfer") return "function";
+      const to = call.args()[1];
+      const dest = to && to.switch().name === "scvAddress" ? Address.fromScVal(to).toString() : null;
+      return dest === policy.payoutPartner ? null : "destination";
+    }
+    if (target !== policy.separaId) return "contract";
+    return SPONSORED_FUNCTIONS.has(fn) ? null : "function";
   }
 
   return "operation";

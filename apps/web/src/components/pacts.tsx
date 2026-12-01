@@ -27,6 +27,7 @@ import { call } from "@/lib/stellar";
 import { otherSide, useCase } from "./case";
 import { useWallet } from "./providers";
 import { useDemoTaker } from "./quick-demo";
+import { PayoutButton } from "./payout";
 import { ShareOffer } from "./share-offer";
 import { clsx } from "./clsx";
 import { Badge, Button, Card, short } from "./ui";
@@ -324,6 +325,7 @@ export function MyPacts({ slot }: { slot: "active" | "empty" }) {
               {signedUsd(total.total)} <span className="text-sm">USDC</span>
             </div>
             {total.unknown > 0 && <div className="text-xs text-muted">{t.pacts.unknown(total.unknown)}</div>}
+            <PayoutButton />
           </div>
         )
       }

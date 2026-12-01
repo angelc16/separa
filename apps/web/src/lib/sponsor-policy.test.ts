@@ -7,7 +7,16 @@ const user = Keypair.random();
 const issuer = Keypair.random().publicKey();
 const SEPARA = StrKey.encodeContract(Buffer.alloc(32, 1));
 const OTHER = StrKey.encodeContract(Buffer.alloc(32, 2));
-const policy: SponsorPolicy = { separaId: SEPARA, usdcIssuer: issuer, passphrase: Networks.TESTNET, maxFee: 20_000_000 };
+const USDC_SAC = StrKey.encodeContract(Buffer.alloc(32, 3));
+const PARTNER = Keypair.random().publicKey();
+const policy: SponsorPolicy = {
+  separaId: SEPARA,
+  usdcIssuer: issuer,
+  passphrase: Networks.TESTNET,
+  maxFee: 20_000_000,
+  usdcSac: USDC_SAC,
+  payoutPartner: PARTNER,
+};
 
 const build = (ops: ReturnType<typeof Operation.changeTrust>[], fee = "1000", passphrase = Networks.TESTNET) => {
   const b = new TransactionBuilder(new Account(user.publicKey(), "1"), { fee, networkPassphrase: passphrase });
@@ -63,4 +72,21 @@ test("no patrocina orígenes muxed (M…), que esquivarían el límite por cuent
     .build();
   tx.sign(user);
   assert.equal(sponsorRefusal(tx, policy), "source");
+});
+
+const transfer = (to: string, fn = "transfer") =>
+  Operation.invokeContractFunction({
+    contract: USDC_SAC,
+    function: fn,
+    args: [
+      nativeToScVal(user.publicKey(), { type: "address" }),
+      nativeToScVal(to, { type: "address" }),
+      nativeToScVal(10n, { type: "i128" }),
+    ],
+  });
+
+test("patrocina enviar USDC solo al socio de pago (cobro en Yape simulado)", () => {
+  assert.equal(sponsorRefusal(build([transfer(PARTNER)]), policy), null);
+  assert.equal(sponsorRefusal(build([transfer(Keypair.random().publicKey())]), policy), "destination");
+  assert.equal(sponsorRefusal(build([transfer(PARTNER, "approve")]), policy), "function");
 });

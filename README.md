@@ -55,12 +55,20 @@ Las garantías están en un contrato en Stellar, no en una cuenta de Separa.
 
 En la demo los "meses" duran 30 segundos. La contraparte de demo es una cuenta de Separa que solo existe en testnet y solo acepta ofertas de demo.
 
+## Compartir una oferta
+
+Cada oferta abierta tiene su link, `/oferta/<número>`, con botón **Compartir**. Al pegarlo en WhatsApp se ve la tasa, el monto, los pagos y la garantía. Quien lo abre ve qué recibiría o pagaría si el dólar sube o baja, y la acepta con su huella: la cuenta se crea en el momento.
+
+## Pasar a soles (simulado)
+
+En **Mis acuerdos**, **Pasar a soles** cotiza tus USDC al precio de hoy (menos 1% de comisión) y los envía a Yape o Plin. En la red de prueba los USDC sí salen de tu cuenta hacia un socio de pago de prueba; el depósito en Yape o Plin es simulado y la app lo dice.
+
 ## Sin comisiones
 
 Nunca necesitas XLM para usar Separa:
 
 - **Con huella**, tu cuenta es un contrato y un relayer paga cada transacción.
-- **Con una billetera Stellar** (Freighter y otras), firmas tu transacción y Separa la envuelve en un *fee-bump* que paga la comisión. En testnet la cuenta se activa sola. Separa solo paga operaciones de Separa: publicar, aceptar, pagar, cancelar y habilitar el USDC de prueba.
+- **Con una billetera Stellar** (Freighter y otras), firmas tu transacción y Separa la envuelve en un *fee-bump* que paga la comisión. En testnet la cuenta se activa sola. Separa solo paga operaciones de Separa: publicar, aceptar, pagar, cancelar, habilitar el USDC de prueba y enviar USDC al socio de pago.
 
 ## Evidencia en testnet
 

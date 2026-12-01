@@ -140,6 +140,40 @@ export const es = {
     ok: "Oferta publicada. Falta que alguien la acepte.",
   },
 
+  scenarios: {
+    title: "Si el dólar llega a…",
+    row: (p: string, m: number) => `S/ ${p}${m === 0 ? " (igual)" : ` (${m > 0 ? "+" : ""}${m}%)`}`,
+    get: (usd: string, pen: string) => `recibes US$ ${usd} (≈ S/ ${pen})`,
+    pay: (usd: string, pen: string) => `pagas US$ ${usd} (≈ S/ ${pen})`,
+    none: "nadie paga",
+    note: (n: number) => `Por cada pago. Son ${n} ${n === 1 ? "pago" : "pagos"}, y lo máximo que puedes perder es tu garantía.`,
+  },
+
+  offerPage: {
+    kicker: "Oferta para fijar el dólar · red de prueba de Stellar",
+    title: (r: string) => `Fija el dólar a S/ ${r}`,
+    lead: "Alguien con la necesidad contraria ya dejó su garantía. Si aceptas, dejas la misma y el contrato paga la diferencia en cada fecha.",
+    perPayment: "Por pago",
+    payments: "Pagos",
+    deposit: "Garantía que dejas",
+    range: "Te cubre si el dólar está entre",
+    accept: "Aceptar con huella",
+    acceptConnected: "Aceptar esta oferta",
+    accepting: "Aceptando…",
+    steps: { account: "Creando tu cuenta…", usdc: "Cargando dólares de prueba…", take: "Aceptando la oferta…" },
+    ok: "Listo: el acuerdo empezó.",
+    mine: "Es tu oferta. Compártela con alguien que necesite lo contrario.",
+    gone: "Esta oferta ya no está disponible.",
+    seeAgreement: "Ver el acuerdo",
+    noInstall: "No instalas nada: creas tu cuenta con la huella o el rostro. Dinero de prueba, sin riesgo real.",
+  },
+
+  share: {
+    button: "Compartir",
+    copied: "Mensaje copiado. Pégalo en WhatsApp.",
+    title: "Oferta en Separa",
+  },
+
   agreement: {
     kicker: "Acuerdo público · red de prueba de Stellar",
     title: (id: string) => `Acuerdo #${id}`,

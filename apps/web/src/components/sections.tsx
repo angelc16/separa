@@ -18,6 +18,7 @@ import { otherSide, useCase } from "./case";
 import { clsx } from "./clsx";
 import { LangToggle } from "./lang-toggle";
 import { Logo } from "./logo";
+import { Scenarios } from "./scenarios";
 import { useWallet } from "./providers";
 import { Badge, Button, Card, Field, inputCls, short } from "./ui";
 
@@ -437,6 +438,10 @@ export function OfferForm() {
             {t.offer.notEnough(amt, acc.data!.usdc.toLocaleString(t.locale, { maximumFractionDigits: 2 }))}
           </p>
         )}
+      </div>
+
+      <div className="mt-4">
+        <Scenarios k={kNum} notional={notional} periods={periods} side={side} />
       </div>
 
       <div className="mt-4">

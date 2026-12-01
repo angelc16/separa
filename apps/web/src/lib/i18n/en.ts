@@ -142,6 +142,40 @@ export const en: Dict = {
     ok: "Offer posted. Now someone needs to take it.",
   },
 
+  scenarios: {
+    title: "If the dollar reaches…",
+    row: (p: string, m: number) => `S/ ${p}${m === 0 ? " (same)" : ` (${m > 0 ? "+" : ""}${m}%)`}`,
+    get: (usd: string, pen: string) => `you get US$ ${usd} (≈ S/ ${pen})`,
+    pay: (usd: string, pen: string) => `you pay US$ ${usd} (≈ S/ ${pen})`,
+    none: "nobody pays",
+    note: (n: number) => `Per payment. There ${n === 1 ? "is 1 payment" : `are ${n} payments`}, and the most you can lose is your collateral.`,
+  },
+
+  offerPage: {
+    kicker: "Offer to lock the dollar · Stellar test network",
+    title: (r: string) => `Lock the dollar at S/ ${r}`,
+    lead: "Someone with the opposite need already left their collateral. If you accept, you leave the same and the contract pays the difference on each date.",
+    perPayment: "Per payment",
+    payments: "Payments",
+    deposit: "Collateral you leave",
+    range: "Covers you between",
+    accept: "Accept with your fingerprint",
+    acceptConnected: "Accept this offer",
+    accepting: "Accepting…",
+    steps: { account: "Creating your account…", usdc: "Loading test dollars…", take: "Accepting the offer…" },
+    ok: "Done: the agreement started.",
+    mine: "This is your offer. Share it with someone who needs the opposite.",
+    gone: "This offer is no longer available.",
+    seeAgreement: "See the agreement",
+    noInstall: "Nothing to install: you create your account with your fingerprint or face. Test money, no real risk.",
+  },
+
+  share: {
+    button: "Share",
+    copied: "Message copied. Paste it in WhatsApp.",
+    title: "Offer on Separa",
+  },
+
   agreement: {
     kicker: "Public agreement · Stellar test network",
     title: (id: string) => `Agreement #${id}`,

@@ -27,6 +27,7 @@ import { call } from "@/lib/stellar";
 import { otherSide, useCase } from "./case";
 import { useWallet } from "./providers";
 import { useDemoTaker } from "./quick-demo";
+import { ShareOffer } from "./share-offer";
 import { clsx } from "./clsx";
 import { Badge, Button, Card, short } from "./ui";
 
@@ -446,7 +447,8 @@ function PactRow({ p, me, now, spot, onSettle, onCancel, busy }: {
         </div>
       )}
       {p.status.tag === "Open" && p.maker === me && (
-        <div className="mt-3 flex justify-end">
+        <div className="mt-3 flex flex-wrap justify-end gap-2">
+          <ShareOffer p={p} />
           <Button variant="danger" disabled={busy} onClick={onCancel}>
             {t.pacts.cancel}
           </Button>

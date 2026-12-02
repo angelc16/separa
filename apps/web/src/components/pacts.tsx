@@ -52,7 +52,6 @@ const volume = (p: Pact) => p.notional * BigInt(p.periods);
 
 export const coverPct = (p: Pact) => Math.round(coveredMove(Number(p.notional), p.periods, Number(p.collateral)));
 
-const isDemoPeriod = (p: Pact) => p.period_secs < 3600n;
 
 export function Market() {
   const t = useT();
@@ -106,9 +105,6 @@ export function Market() {
                   <p className="text-sm font-medium tabular-nums">{t.market.perPayment(usdShort(p.notional))}</p>
                   <p className="text-xs text-muted tabular-nums">
                     <span className="whitespace-nowrap">{t.market.payments(p.periods, fmtPeriod(p.period_secs, t))}</span>
-                    {isDemoPeriod(p) && (
-                      <span className="ml-1.5 rounded-full bg-ink/8 px-2 py-0.5 font-semibold text-ink">{t.market.demo}</span>
-                    )}
                   </p>
                 </div>
                 {mine ? (

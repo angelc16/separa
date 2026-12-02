@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { DEMO_MODE, IDS, REFLECTOR_MAINNET, explorerAddress, explorerMainnet } from "@/lib/config";
-import { DEMO_OFFER } from "@/lib/demo";
+import { DEMO_OFFER, scriptStartFor } from "@/lib/demo";
 import { SCRIPT, playScript, postDemoPrice, stopScript, useScript } from "@/lib/demo-script";
 import { useAccount, useConfig, useDemoOverride, useFaucet, useNow, usePacts, useSpot, useTx } from "@/lib/hooks";
 import { apiMessage, useLang, useT } from "@/lib/i18n";
@@ -479,6 +479,8 @@ function SummaryRow({ k, v }: { k: string; v: string }) {
 
 export function DemoPanel() {
   const t = useT();
+  const { address } = useWallet();
+  const pacts = usePacts();
   const [busy, setBusy] = useState(false);
   const { step, nextAt } = useScript();
   const now = useNow();
@@ -492,8 +494,14 @@ export function DemoPanel() {
     setBusy(false);
   };
 
-  const play = () =>
-    playScript((i, r) => toast.message(t.demo.scriptToast(i + 1, SCRIPT.length, r.toFixed(2))));
+  const play = () => {
+    // Con un acuerdo de demo recién empezado, cada precio cae a mitad de su periodo: los montos salen exactos.
+    const start = scriptStartFor(pacts.data ?? [], address, Math.floor(Date.now() / 1000));
+    playScript((i, r) => toast.message(t.demo.scriptToast(i + 1, SCRIPT.length, r.toFixed(2))), {
+      start,
+      resetAfter: start !== undefined,
+    });
+  };
   const stop = stopScript;
 
   if (!DEMO_MODE) return null;

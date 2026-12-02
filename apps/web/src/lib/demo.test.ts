@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DEMO_OFFER, SCRIPT, demoOfferArgs, demoTakeRefusal } from "./demo.ts";
+import { DEMO_OFFER, SCRIPT, demoOfferArgs, demoTakeRefusal, scriptStartFor } from "./demo.ts";
 import { type Pact, USDC, collateralForMove } from "./separa.ts";
 
 const offer = (over: Partial<Pact> = {}): Pact => ({
@@ -60,4 +60,23 @@ test("demoTakeRefusal: rechaza lo que no es una oferta de demo abierta", () => {
 test("demoTakeRefusal: no regala garantía para montos grandes", () => {
   assert.equal(demoTakeRefusal(offer({ notional: 2000n * USDC, periods: 5 }), "GBOT", 1_500), null);
   assert.equal(demoTakeRefusal(offer({ notional: 2100n * USDC, periods: 5 }), "GBOT", 1_500), "too_big");
+});
+
+test("scriptStartFor: alinea el guion al acuerdo de demo que acaba de empezar", () => {
+  const active = offer({ status: { tag: "Active" }, taker: "GTAKER", start: 1_000n });
+  assert.equal(scriptStartFor([active], "GMAKER", 1_010), 1_000);
+  assert.equal(scriptStartFor([active], "GTAKER", 1_010), 1_000);
+  // El más reciente gana (la lista viene del más nuevo al más viejo).
+  const newer = offer({ id: 8n, status: { tag: "Active" }, taker: "GTAKER", start: 1_005n });
+  assert.equal(scriptStartFor([newer, active], "GMAKER", 1_010), 1_005);
+});
+
+test("scriptStartFor: sin acuerdo alineable usa el reloj (undefined)", () => {
+  const active = offer({ status: { tag: "Active" }, taker: "GTAKER", start: 1_000n });
+  assert.equal(scriptStartFor([active], "GOTRO", 1_010), undefined);
+  assert.equal(scriptStartFor([active], undefined, 1_010), undefined);
+  assert.equal(scriptStartFor([{ ...active, settled: 1 }], "GMAKER", 1_010), undefined);
+  assert.equal(scriptStartFor([active], "GMAKER", 1_000 + DEMO_OFFER.periodSecs), undefined);
+  assert.equal(scriptStartFor([{ ...active, period_secs: 60n }], "GMAKER", 1_010), undefined);
+  assert.equal(scriptStartFor([offer()], "GMAKER", 1_010), undefined);
 });

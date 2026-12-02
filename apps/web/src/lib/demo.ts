@@ -36,3 +36,19 @@ export function demoTakeRefusal(p: Pact, taker: string, now: number): DemoTakeRe
   if (p.notional * BigInt(p.periods) > DEMO_MAX_VOLUME) return "too_big";
   return null;
 }
+
+/**
+ * Inicio del acuerdo de demo (pagos de 30 s) de `address` que acaba de empezar, para que "Reproducir"
+ * publique cada precio a mitad de su periodo. Sin uno alineable, el guion sigue el reloj (undefined).
+ */
+export function scriptStartFor(pacts: Pact[], address: string | null | undefined, now: number): number | undefined {
+  if (!address) return undefined;
+  const p = pacts.find(
+    (p) =>
+      p.status.tag === "Active" &&
+      (p.maker === address || p.taker === address) &&
+      p.period_secs === BigInt(DEMO_OFFER.periodSecs) &&
+      p.settled === 0,
+  );
+  return p && now < Number(p.start) + DEMO_OFFER.periodSecs ? Number(p.start) : undefined;
+}

@@ -101,7 +101,7 @@ export function SpotCard() {
     ? new Date(spot.data.ts * 1000).toLocaleTimeString(t.locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" })
     : null;
   return (
-    <Card title={t.spot.title} subtitle={t.spot.subtitle}>
+    <Card title={t.spot.title}>
       <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
         <span className="font-title text-5xl tracking-tight tabular-nums">
           {spot.data ? `S/ ${rate(spot.data.price)}` : spot.isError ? t.spot.noPrice : "…"}

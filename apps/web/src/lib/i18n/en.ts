@@ -62,7 +62,6 @@ export const en: Dict = {
 
   spot: {
     title: "Dollar today",
-    subtitle: "Source: Reflector, the public dollar price on Stellar",
     noPrice: "no price",
     stale: "stale price",
     ago: (d: string) => `${d} ago`,

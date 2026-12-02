@@ -60,7 +60,6 @@ export const es = {
 
   spot: {
     title: "Dólar hoy",
-    subtitle: "Fuente: Reflector, el precio público del dólar en Stellar",
     noPrice: "sin precio",
     stale: "precio viejo",
     ago: (d: string) => `hace ${d}`,

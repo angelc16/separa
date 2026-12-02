@@ -70,8 +70,8 @@ export const es = {
       `${n === 1 ? "Cada pago usa el último precio" : `Cada pago usa el promedio de los últimos ${n} precios`} antes de su fecha y descarta los de más de ${mins} min.`,
     demoPrice: "precio de demo",
     demoNote: "Ahora rige un precio de demo del modo presentador; vuelve al real al terminar.",
-    mainnet: "Reflector en mainnet",
-    testnetCopy: "copia en la red de prueba",
+    source: "Fuente:",
+    sourceWhat: ", el oráculo de precios de Stellar.",
   },
 
   onboarding: {
@@ -280,7 +280,6 @@ export const es = {
     payments: (n: number, every: string) => `${n} ${n === 1 ? "pago" : "pagos"} cada ${every}`,
     guarantee: (usd: string) => `garantía US$ ${usd}`,
     covers: (pct: number) => `cubre ±${pct}%`,
-    demo: "demo",
     vsToday: (d: string) => `${d} vs hoy`,
     take: "Aceptar",
     amount: "¿Cuántos dólares por pago?",

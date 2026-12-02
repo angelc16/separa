@@ -72,8 +72,8 @@ export const en: Dict = {
       `${n === 1 ? "Each payment uses the last price" : `Each payment uses the average of the last ${n} prices`} before its date and ignores prices older than ${mins} min.`,
     demoPrice: "demo price",
     demoNote: "A presenter-mode demo price is active; it goes back to the real one when the demo ends.",
-    mainnet: "Reflector on mainnet",
-    testnetCopy: "copy on the test network",
+    source: "Source:",
+    sourceWhat: ", Stellar's price oracle.",
   },
 
   onboarding: {
@@ -282,7 +282,6 @@ export const en: Dict = {
     payments: (n: number, every: string) => `${n} ${n === 1 ? "payment" : "payments"} every ${every}`,
     guarantee: (usd: string) => `collateral US$ ${usd}`,
     covers: (pct: number) => `covers ±${pct}%`,
-    demo: "demo",
     vsToday: (d: string) => `${d} vs today`,
     take: "Take",
     amount: "How many dollars per payment?",

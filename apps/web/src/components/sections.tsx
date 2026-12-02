@@ -6,7 +6,7 @@ import { Check, ChevronDown, Droplets, ExternalLink, Fingerprint, Link2, LogOut,
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { DEMO_MODE, IDS, REFLECTOR_MAINNET, explorer, explorerAddress, explorerMainnet } from "@/lib/config";
+import { DEMO_MODE, IDS, REFLECTOR_MAINNET, explorerAddress, explorerMainnet } from "@/lib/config";
 import { DEMO_OFFER } from "@/lib/demo";
 import { SCRIPT, playScript, postDemoPrice, stopScript, useScript } from "@/lib/demo-script";
 import { useAccount, useConfig, useDemoOverride, useFaucet, useNow, usePacts, useSpot, useTx } from "@/lib/hooks";
@@ -124,13 +124,12 @@ export function SpotCard() {
         <p className="mt-3 text-sm">{t.spot.method(cfg.data.twap_records, Math.round(Number(cfg.data.max_staleness) / 60))}</p>
       )}
       <p className="mt-2 text-xs text-muted">{t.spot.note}</p>
-      <p className="mt-2 flex flex-wrap gap-x-4 text-xs text-muted">
-        <a className="-my-3 inline-flex items-center gap-0.5 py-3 underline" href={explorerMainnet(REFLECTOR_MAINNET)} target="_blank">
-          {t.spot.mainnet} <ExternalLink size={11} />
+      <p className="mt-2 text-xs text-muted">
+        {t.spot.source}{" "}
+        <a className="-my-3 inline-flex items-center gap-0.5 py-3 font-semibold text-ink underline" href={explorerMainnet(REFLECTOR_MAINNET)} target="_blank">
+          Reflector <ExternalLink size={11} />
         </a>
-        <a className="-my-3 inline-flex items-center gap-0.5 py-3 underline" href={explorer("contract", IDS.oracle)} target="_blank">
-          {t.spot.testnetCopy} <ExternalLink size={11} />
-        </a>
+        {t.spot.sourceWhat}
       </p>
     </Card>
   );

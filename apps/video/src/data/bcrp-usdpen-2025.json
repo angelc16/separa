@@ -1,0 +1,20 @@
+{
+  "source": "BCRP, serie PN01210PM: Tipo de cambio - promedio del periodo (S/ por US$) - Bancario - Promedio",
+  "url": "https://estadisticas.bcrp.gob.pe/estadisticas/series/api/PN01210PM/json/2024-12/2025-12",
+  "fetched": "2026-11-23",
+  "points": [
+    { "month": "Dic.2024", "value": 3.735 },
+    { "month": "Ene.2025", "value": 3.748 },
+    { "month": "Feb.2025", "value": 3.698 },
+    { "month": "Mar.2025", "value": 3.653 },
+    { "month": "Abr.2025", "value": 3.700 },
+    { "month": "May.2025", "value": 3.660 },
+    { "month": "Jun.2025", "value": 3.604 },
+    { "month": "Jul.2025", "value": 3.556 },
+    { "month": "Ago.2025", "value": 3.543 },
+    { "month": "Sep.2025", "value": 3.503 },
+    { "month": "Oct.2025", "value": 3.414 },
+    { "month": "Nov.2025", "value": 3.373 },
+    { "month": "Dic.2025", "value": 3.367 }
+  ]
+}

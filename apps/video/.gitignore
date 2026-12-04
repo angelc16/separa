@@ -1,0 +1,13 @@
+node_modules
+dist
+.DS_Store
+.env
+
+# Solo la versión final del video y su miniatura
+out/*
+!out/separa-v3.mp4
+!out/miniatura-youtube.png
+
+# Música de Mixkit (licencia) y grabaciones de pantalla (54 MB): no se publican
+public/musica/
+public/grabacion/

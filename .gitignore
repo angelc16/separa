@@ -9,6 +9,7 @@ node_modules/
 .next/
 dist/
 out/
+!apps/video/out/
 coverage/
 *.tsbuildinfo
 next-env.d.ts
@@ -35,8 +36,6 @@ skills-lock.json
 # Docs internos
 docs/*
 
-# Media
-apps/video/
 
 # Soroban test snapshots
 test_snapshots/

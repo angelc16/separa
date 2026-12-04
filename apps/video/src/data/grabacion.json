@@ -1,0 +1,42 @@
+{
+ "recordedAt": "2026-12-02T01:04:39.874Z",
+ "base": "https://separa-five.vercel.app",
+ "offerId": "37",
+ "marks": {
+  "ana": {
+   "E5": 5.1,
+   "E5-cuenta": 21.1,
+   "E5-usdc": 26.7,
+   "E6": 28.2,
+   "E6-publicada": 53,
+   "E7": 54.5,
+   "E7-compartido": 57.2,
+   "E8-reproducir": 104.8,
+   "E9": 289.1,
+   "E9-cobro": 314.6
+  },
+  "luis": {
+   "E7": 4,
+   "E7-pacto": 43.9,
+   "E8": 47.5,
+   "E8-pago1": 95.6,
+   "E8-pago2": 137.9,
+   "E8-pago3": 162.9,
+   "E8-pago4": 196.8,
+   "E8-pago5": 221.7,
+   "E8-fin": 221.7,
+   "E8-explorador": 231.8
+  }
+ },
+ "durations": {
+  "explorer": 38.4,
+  "explorerReady": 2.4
+ },
+ "preview": {
+  "message": "Fijo el dólar a S/ 3.70: US$ 1,000 por pago, 5 pagos (uno cada 30 s). Cada uno deja 1,250 USDC de garantía en un contrato de Stellar. Acéptalo con tu huella, sin instalar nada: https://separa-five.vercel.app/oferta/37",
+  "image": "grabacion/og-oferta.png",
+  "title": "Fija el dólar a S/ 3.70 · US$ 1,000 por pago",
+  "description": "5 pagos, uno cada 30 s. Cada parte deja 1,250 USDC de garantía en un contrato de Stellar. Acepta con tu huella, sin instalar nada.",
+  "domain": "separa-five.vercel.app"
+ }
+}

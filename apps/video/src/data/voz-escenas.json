@@ -1,0 +1,329 @@
+{
+ "E2": {
+  "voice": "JBFqnCBsd6RMkjVDRZzb",
+  "durationMs": 1254,
+  "subtitles": [
+   {
+    "text": "Esto es Separa.",
+    "startMs": 0,
+    "endMs": 1254
+   }
+  ]
+ },
+ "E1": {
+  "voice": "JBFqnCBsd6RMkjVDRZzb",
+  "durationMs": 15372,
+  "subtitles": [
+   {
+    "text": "Ana cobra en dólares y gasta en soles.",
+    "startMs": 0,
+    "endMs": 2601
+   },
+   {
+    "text": "Hoy fija su dólar a 3.70 por seis meses.",
+    "startMs": 3111,
+    "endMs": 6316
+   },
+   {
+    "text": "Si un mes baja a 3.45, Separa le paga 72",
+    "startMs": 6757,
+    "endMs": 11065
+   },
+   {
+    "text": "dólares: 250 soles, justo lo que perdió.",
+    "startMs": 11065,
+    "endMs": 15372
+   }
+  ]
+ },
+ "E3": {
+  "voice": "JBFqnCBsd6RMkjVDRZzb",
+  "durationMs": 10077,
+  "subtitles": [
+   {
+    "text": "En 2025, el dólar pasó de 3.73 a 3.37 soles.",
+    "startMs": 0,
+    "endMs": 5259
+   },
+   {
+    "text": "Las empresas se cubren con un forward bancario.",
+    "startMs": 5770,
+    "endMs": 8429
+   },
+   {
+    "text": "Las personas, no.",
+    "startMs": 8754,
+    "endMs": 10077
+   }
+  ]
+ },
+ "E4": {
+  "voice": "JBFqnCBsd6RMkjVDRZzb",
+  "durationMs": 12492,
+  "subtitles": [
+   {
+    "text": "Separa junta a quien cobra en dólares con",
+    "startMs": 0,
+    "endMs": 2149
+   },
+   {
+    "text": "quien tiene que pagar en dólares.",
+    "startMs": 2149,
+    "endMs": 3878
+   },
+   {
+    "text": "Los dos dejan una garantía en USDC y,",
+    "startMs": 4319,
+    "endMs": 7119
+   },
+   {
+    "text": "en cada fecha, un contrato le paga la",
+    "startMs": 7119,
+    "endMs": 9919
+   },
+   {
+    "text": "diferencia al que salió perdiendo.",
+    "startMs": 9919,
+    "endMs": 12492
+   }
+  ]
+ },
+ "E5": {
+  "voice": "JBFqnCBsd6RMkjVDRZzb",
+  "durationMs": 7059,
+  "subtitles": [
+   {
+    "text": "Esto corre en vivo en la testnet de Stellar.",
+    "startMs": 0,
+    "endMs": 2485
+   },
+   {
+    "text": "Ana entra con su huella:",
+    "startMs": 2995,
+    "endMs": 4648
+   },
+   {
+    "text": "no instala nada ni paga comisiones.",
+    "startMs": 4648,
+    "endMs": 7059
+   }
+  ]
+ },
+ "E6": {
+  "voice": "JBFqnCBsd6RMkjVDRZzb",
+  "durationMs": 14211,
+  "subtitles": [
+   {
+    "text": "Vende 1,000 dólares a 3.70,",
+    "startMs": 0,
+    "endMs": 2132
+   },
+   {
+    "text": "en cinco pagos, con protección Normal:",
+    "startMs": 2132,
+    "endMs": 5132
+   },
+   {
+    "text": "la cubre si el dólar se mueve hasta 20%.",
+    "startMs": 5132,
+    "endMs": 8290
+   },
+   {
+    "text": "Ve cuánto recibiría o pagaría en cada caso,",
+    "startMs": 8731,
+    "endMs": 11570
+   },
+   {
+    "text": "y su pérdida máxima la conoce desde hoy.",
+    "startMs": 11570,
+    "endMs": 14211
+   }
+  ]
+ },
+ "E7": {
+  "voice": "JBFqnCBsd6RMkjVDRZzb",
+  "durationMs": 12585,
+  "subtitles": [
+   {
+    "text": "Ana le manda el link a Luis,",
+    "startMs": 0,
+    "endMs": 1700
+   },
+   {
+    "text": "que ahorra para su cuota inicial.",
+    "startMs": 1700,
+    "endMs": 3704
+   },
+   {
+    "text": "Él ve qué le tocaría si el dólar sube",
+    "startMs": 4145,
+    "endMs": 6608
+   },
+   {
+    "text": "o baja, y acepta con su huella:",
+    "startMs": 6608,
+    "endMs": 8671
+   },
+   {
+    "text": "su cuenta se crea en ese momento.",
+    "startMs": 8671,
+    "endMs": 10867
+   },
+   {
+    "text": "Nace el pacto.",
+    "startMs": 11308,
+    "endMs": 12585
+   }
+  ]
+ },
+ "E8": {
+  "voice": "JBFqnCBsd6RMkjVDRZzb",
+  "durationMs": 13653,
+  "subtitles": [
+   {
+    "text": "En la demo, cada pago dura 30 segundos",
+    "startMs": 0,
+    "endMs": 2626
+   },
+   {
+    "text": "y el dólar sigue un guion.",
+    "startMs": 2626,
+    "endMs": 4423
+   },
+   {
+    "text": "En cada fecha, el contrato paga",
+    "startMs": 4934,
+    "endMs": 7508
+   },
+   {
+    "text": "la diferencia en USDC.",
+    "startMs": 7508,
+    "endMs": 9334
+   },
+   {
+    "text": "Cualquiera puede revisar el acuerdo,",
+    "startMs": 9718,
+    "endMs": 12040
+   },
+   {
+    "text": "pago por pago, en la red.",
+    "startMs": 12040,
+    "endMs": 13653
+   }
+  ]
+ },
+ "E9": {
+  "voice": "JBFqnCBsd6RMkjVDRZzb",
+  "durationMs": 10728,
+  "subtitles": [
+   {
+    "text": "Sumando lo que recibe o paga,",
+    "startMs": 0,
+    "endMs": 2147
+   },
+   {
+    "text": "cada mes a Ana le queda su 3.70.",
+    "startMs": 2147,
+    "endMs": 4516
+   },
+   {
+    "text": "Y lo que recibe lo puede pasar a soles:",
+    "startMs": 4899,
+    "endMs": 8101
+   },
+   {
+    "text": "aquí, a Plin, de forma simulada.",
+    "startMs": 8101,
+    "endMs": 10728
+   }
+  ]
+ },
+ "E10": {
+  "voice": "JBFqnCBsd6RMkjVDRZzb",
+  "durationMs": 13142,
+  "subtitles": [
+   {
+    "text": "Por dentro: un contrato Soroban con",
+    "startMs": 0,
+    "endMs": 2534
+   },
+   {
+    "text": "garantías en USDC, el precio de Reflector",
+    "startMs": 2534,
+    "endMs": 5503
+   },
+   {
+    "text": "y cuentas con huella.",
+    "startMs": 5503,
+    "endMs": 7024
+   },
+   {
+    "text": "Las comisiones las paga Separa,",
+    "startMs": 7628,
+    "endMs": 9738
+   },
+   {
+    "text": "y cada pago usa el último precio",
+    "startMs": 9738,
+    "endMs": 11916
+   },
+   {
+    "text": "antes de su fecha.",
+    "startMs": 11916,
+    "endMs": 13142
+   }
+  ]
+ },
+ "E11": {
+  "voice": "JBFqnCBsd6RMkjVDRZzb",
+  "durationMs": 13328,
+  "subtitles": [
+   {
+    "text": "Lo que falta: un socio de pago real para Yape y",
+    "startMs": 0,
+    "endMs": 3246
+   },
+   {
+    "text": "Plin, usar el precio de tu casa de cambio y no",
+    "startMs": 3246,
+    "endMs": 6423
+   },
+   {
+    "text": "una tasa media, y el análisis regulatorio.",
+    "startMs": 6423,
+    "endMs": 9323
+   },
+   {
+    "text": "Lo que sigue: un precio que se",
+    "startMs": 9764,
+    "endMs": 11744
+   },
+   {
+    "text": "ajusta según la demanda.",
+    "startMs": 11744,
+    "endMs": 13328
+   }
+  ]
+ },
+ "E12": {
+  "voice": "JBFqnCBsd6RMkjVDRZzb",
+  "durationMs": 6084,
+  "subtitles": [
+   {
+    "text": "Separa.",
+    "startMs": 0,
+    "endMs": 639
+   },
+   {
+    "text": "Tu dólar a precio fijo, entre personas.",
+    "startMs": 813,
+    "endMs": 3228
+   },
+   {
+    "text": "Pruébalo en un minuto, sin otra persona.",
+    "startMs": 3553,
+    "endMs": 6084
+   }
+  ]
+ }
+}

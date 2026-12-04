@@ -166,7 +166,7 @@ function PayoutSheet({ onClose }: { onClose: () => void }) {
             </div>
 
             <div className="mt-4 space-y-1.5 rounded-xl bg-sand p-4 text-sm tabular-nums" aria-live="polite">
-              <p>{t.payout.rate(rate ? rate.toFixed(4) : "…")}</p>
+              <p>{t.payout.rate(rate ? rate.toFixed(3) : "…")}</p>
               <p className="text-muted">{t.payout.fee(fmt(quote.fee))}</p>
               <p className="border-t border-ink/10 pt-2 text-base font-semibold">{t.payout.youGet(app, fmt(quote.pen))}</p>
             </div>

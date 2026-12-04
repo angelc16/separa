@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { COVER_LEVELS, LOT, USDC, collateralForMove, coveredMove, lotOptions, rangeForMove, takeCollateral, usdShort } from "./separa.ts";
+import { COVER_LEVELS, LOT, USDC, collateralForMove, coveredMove, lotOptions, rangeForMove, rate, takeCollateral, usdShort } from "./separa.ts";
 
 test("collateralForMove: 12 pagos de $1,000 en los tres niveles", () => {
   assert.equal(collateralForMove(1000, 12, 10), 1334);
@@ -69,4 +69,10 @@ test("usdShort: sin decimales si el monto es entero, con dos si no", () => {
   assert.equal(usdShort(800n * USDC), "800");
   assert.equal(usdShort(1500n * USDC), "1,500");
   assert.equal(usdShort(45n * USDC + USDC / 2n), "45.50");
+});
+
+test("rate: muestra el tipo de cambio con 3 decimales", () => {
+  assert.equal(rate(34_934_000n), "3.493");
+  assert.equal(rate(39_500_000n), "3.950");
+  assert.equal(rate(34_778_400), "3.478");
 });

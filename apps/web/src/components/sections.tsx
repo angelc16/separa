@@ -311,10 +311,10 @@ export function OfferForm() {
   const rank =
     kNum > 1
       ? takeable.length > 0
-        ? t.offer.rankTake(takeable[0].toFixed(4))
+        ? t.offer.rankTake(takeable[0].toFixed(3))
         : ahead.length === 0
           ? t.offer.rankFirst
-          : t.offer.rankBehind(ahead.length, ahead[0].toFixed(4))
+          : t.offer.rankBehind(ahead.length, ahead[0].toFixed(3))
       : null;
 
   const create = useTx(

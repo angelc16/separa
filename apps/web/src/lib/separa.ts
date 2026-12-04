@@ -43,7 +43,7 @@ export const usdShort = (units: bigint | number) => {
   return n.toLocaleString("es-PE", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
 };
 
-export const rate = (r: bigint | number) => (Number(r) / 1e7).toFixed(4);
+export const rate = (r: bigint | number) => (Number(r) / 1e7).toFixed(3);
 
 export const toUnits = (v: number) => BigInt(Math.round(v * 1e7));
 

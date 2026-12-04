@@ -335,6 +335,8 @@ export const es = {
     settle: "Hacer el pago ahora",
     cancel: "Cancelar y recuperar garantía",
     payments: "Pagos",
+    ofPayments: (n: number, total: number) => `${n} de ${total} pagos`,
+    detail: "Ver detalle por pago",
     schedule: (n: number, every: string) => `${n} · cada ${every}`,
     waiting: "Esperando a alguien con la necesidad contraria",
     expiresIn: (left: string) => `Vence en ${left}`,

@@ -400,31 +400,57 @@ function PactRow({ p, me, now, spot, onSettle, onCancel, busy }: {
       </dl>
 
       {p.settled > 0 && (
-        <div className="mt-3 rounded-lg bg-paper p-3 text-sm">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <span className="font-semibold">{p.status.tag === "Finished" ? t.pacts.final : t.pacts.soFar}</span>
-            <span className={clsx("font-title text-xl tabular-nums", result !== null && toneOf(result))}>
-              {result === null ? (hist.isLoading ? "…" : t.pacts.unavailable) : `${signedUsd(result)} USDC`}
+        <div className="mt-3 rounded-lg bg-paper p-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <div className="text-base font-semibold">{p.status.tag === "Finished" ? t.pacts.final : t.pacts.soFar}</div>
+              <div className="mt-1.5 flex items-center gap-2 text-xs text-muted">
+                <span className="flex gap-1" aria-hidden>
+                  {Array.from({ length: p.periods }, (_, i) => {
+                    const h = hist.data?.find((x) => x.period === i + 1);
+                    const v = h ? payoutFor(h.payout, side) : null;
+                    return (
+                      <span
+                        key={i}
+                        className={clsx(
+                          "size-2.5 rounded-full",
+                          i >= p.settled ? "border border-ink/25" : v === null || v === 0n ? "bg-ink/30" : v > 0n ? "bg-good" : "bg-loss",
+                        )}
+                      />
+                    );
+                  })}
+                </span>
+                {t.pacts.ofPayments(p.settled, p.periods)}
+              </div>
+            </div>
+            <span className={clsx("font-title text-3xl leading-none tabular-nums", result !== null && toneOf(result))}>
+              {result === null ? (hist.isLoading ? "…" : t.pacts.unavailable) : signedUsd(result)}
+              {result !== null && <span className="ml-1 text-base">USDC</span>}
             </span>
           </div>
           {hist.data && hist.data.length > 0 && (
-            <ul className="mt-2 space-y-1 text-xs">
-              {hist.data.map((h) => {
-                const v = payoutFor(h.payout, side);
-                return (
-                  <li key={h.period} className="flex justify-between gap-3 tabular-nums">
-                    <span className="text-muted">
-                      {t.pacts.payment(h.period, rate(oracleToRate(h.price)), rate(p.rate))}
-                    </span>
-                    <span className={toneOf(v)}>
-                      {v === 0n ? t.pacts.nobodyPays : v > 0n ? t.pacts.received(usd(v)) : t.pacts.paid(usd(-v))}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
+            <details className="group mt-3 border-t border-ink/10 pt-2">
+              <summary className="cursor-pointer list-none text-xs font-medium text-muted hover:text-ink">
+                <span className="inline-block transition group-open:rotate-90">▸</span> {t.pacts.detail}
+              </summary>
+              <ul className="mt-2 space-y-1 text-sm">
+                {hist.data.map((h) => {
+                  const v = payoutFor(h.payout, side);
+                  return (
+                    <li key={h.period} className="flex justify-between gap-3 tabular-nums">
+                      <span className="text-muted">
+                        {t.pacts.payment(h.period, rate(oracleToRate(h.price)), rate(p.rate))}
+                      </span>
+                      <span className={clsx("whitespace-nowrap", toneOf(v))}>
+                        {v === 0n ? t.pacts.nobodyPays : v > 0n ? t.pacts.received(usd(v)) : t.pacts.paid(usd(-v))}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </details>
           )}
-          {hist.data === null && <p className="mt-1 text-xs text-muted">{t.pacts.retention}</p>}
+          {hist.data === null && <p className="mt-2 text-xs text-muted">{t.pacts.retention}</p>}
         </div>
       )}
 

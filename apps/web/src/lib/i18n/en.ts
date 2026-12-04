@@ -337,6 +337,8 @@ export const en: Dict = {
     settle: "Make the payment now",
     cancel: "Cancel and get collateral back",
     payments: "Payments",
+    ofPayments: (n: number, total: number) => `${n} of ${total} payments`,
+    detail: "See each payment",
     schedule: (n: number, every: string) => `${n} · every ${every}`,
     waiting: "Waiting for someone with the opposite need",
     expiresIn: (left: string) => `Expires in ${left}`,

@@ -5,6 +5,7 @@
   "scripts": {
     "feeder": "bun run src/feeder.ts",
     "keeper": "bun run src/keeper.ts",
+    "bots": "bun run src/worker.ts",
     "demo": "bun run src/demo-e2e.ts",
     "seed": "bun run src/seed-offers.ts",
     "typecheck": "tsc --noEmit",

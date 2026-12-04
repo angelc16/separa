@@ -30,19 +30,25 @@ export function Spinner({ size = 16, className }: { size?: number; className?: s
 
 export function Button({
   variant = "primary",
+  size = "md",
   className,
   loading = false,
   disabled,
   children,
   ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" | "danger" | "light"; loading?: boolean }) {
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: "primary" | "ghost" | "danger" | "light";
+  size?: "md" | "sm";
+  loading?: boolean;
+}) {
   return (
     <button
       {...props}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={clsx(
-        "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2 text-sm font-semibold transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100",
+        "inline-flex items-center justify-center gap-2 rounded-full text-sm font-semibold transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100",
+        size === "md" ? "min-h-11 px-5 py-2" : "min-h-9 px-4 py-1.5",
         variant === "primary" && "bg-accent text-white hover:bg-accent-deep",
         variant === "ghost" && "border border-ink/25 hover:border-ink/50 hover:bg-ink/5",
         variant === "danger" && "border border-loss/40 text-loss hover:bg-loss/5",
@@ -78,7 +84,7 @@ export function Badge({ tone = "zinc", children }: { tone?: "zinc" | "emerald" |
     red: "bg-loss/12 text-loss",
     sky: "bg-wall text-wall-ink",
   };
-  return <span className={clsx("rounded-full px-2.5 py-0.5 text-xs font-semibold", tones[tone])}>{children}</span>;
+  return <span className={clsx("whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold", tones[tone])}>{children}</span>;
 }
 
 export const short = (a?: string | null) => (a ? `${a.slice(0, 4)}…${a.slice(-4)}` : "—");

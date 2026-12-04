@@ -40,7 +40,7 @@ export function PayoutButton() {
   if (!address || (acc.data?.usdc ?? 0) < 1) return null;
   return (
     <>
-      <Button variant="ghost" className="mt-2 whitespace-nowrap" onClick={() => setOpen(true)}>
+      <Button variant="ghost" size="sm" className="mt-2 whitespace-nowrap" onClick={() => setOpen(true)}>
         <Banknote size={14} /> {t.payout.button}
       </Button>
       {open && <PayoutSheet onClose={() => setOpen(false)} />}

@@ -388,7 +388,7 @@ function PactRow({ p, me, now, spot, onSettle, onCancel, busy }: {
         </a>
       </div>
 
-      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
+      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-base sm:grid-cols-4">
         <Stat label={t.pacts.rate} value={`S/ ${rate(p.rate)}`} />
         <Stat label={t.pacts.perPeriod} value={`US$ ${usd(p.notional)}`} />
         {p.status.tag === "Open" ? (
@@ -429,9 +429,9 @@ function PactRow({ p, me, now, spot, onSettle, onCancel, busy }: {
       )}
 
       {p.status.tag === "Active" && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-paper p-3 text-sm">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-paper p-4">
           <div>
-            <div>
+            <div className="text-base">
               {t.pacts.next}{" "}
               <b>{due ? t.pacts.due : t.pacts.inTime(fmtLeft(fix - now))}</b>
             </div>
@@ -443,15 +443,15 @@ function PactRow({ p, me, now, spot, onSettle, onCancel, busy }: {
               </div>
             )}
           </div>
-          <Button disabled={!due || busy} onClick={onSettle}>
+          <Button size="sm" disabled={!due || busy} onClick={onSettle}>
             {t.pacts.settle}
           </Button>
         </div>
       )}
       {p.status.tag === "Open" && p.maker === me && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-paper p-3 text-sm">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-paper p-4">
           <div>
-            <div className="font-semibold">{t.pacts.waiting}</div>
+            <div className="text-base font-semibold">{t.pacts.waiting}</div>
             <div className="text-xs text-muted">
               {now > 0 && Number(p.expires_at) > now && <>{t.pacts.expiresIn(fmtPeriod(p.expires_at - BigInt(now), t))} · </>}
               {(() => {
@@ -460,16 +460,11 @@ function PactRow({ p, me, now, spot, onSettle, onCancel, busy }: {
               })()}
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-4">
-            <ShareOffer p={p} variant="primary" />
-            <button
-              type="button"
-              className="text-xs font-medium text-loss underline-offset-4 hover:underline disabled:opacity-50"
-              disabled={busy}
-              onClick={onCancel}
-            >
+          <div className="flex flex-wrap items-center gap-2">
+            <ShareOffer p={p} variant="primary" size="sm" />
+            <Button variant="danger" size="sm" disabled={busy} onClick={onCancel}>
               {t.pacts.cancel}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -481,7 +476,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <dt className="text-xs text-muted">{label}</dt>
-      <dd className="font-medium tabular-nums">{value}</dd>
+      <dd className="font-semibold tabular-nums">{value}</dd>
     </div>
   );
 }

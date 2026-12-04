@@ -9,7 +9,17 @@ import { fmtPeriod } from "./pacts";
 import { Button } from "./ui";
 
 /** Comparte el link de una oferta abierta: menú nativo del teléfono o, si no hay, copia el mensaje. */
-export function ShareOffer({ p, className, variant = "ghost" }: { p: Pact; className?: string; variant?: "primary" | "ghost" }) {
+export function ShareOffer({
+  p,
+  className,
+  variant = "ghost",
+  size = "md",
+}: {
+  p: Pact;
+  className?: string;
+  variant?: "primary" | "ghost";
+  size?: "md" | "sm";
+}) {
   const t = useT();
   const share = async () => {
     const url = `${location.origin}/oferta/${p.id}`;
@@ -37,7 +47,7 @@ export function ShareOffer({ p, className, variant = "ghost" }: { p: Pact; class
     }
   };
   return (
-    <Button variant={variant} className={className} onClick={() => void share()}>
+    <Button variant={variant} size={size} className={className} onClick={() => void share()}>
       <Share2 size={14} /> {t.share.button}
     </Button>
   );

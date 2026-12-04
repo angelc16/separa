@@ -481,7 +481,7 @@ export const en: Dict = {
       facts: [
         { k: "Price", v: "It comes from Reflector, a public oracle on Stellar (SEP-40 interface). The contract averages the latest records before the payment time and rejects stale prices. On the test network, a service copies that price from mainnet." },
         { k: "Automatic payments", v: "A service calls settle when each date comes due. It has no special permissions: if it goes down, any account can do it." },
-        { k: "Prototype limits", v: "Today an admin can pause the contract, change the price source and, on the test network, set the price by hand to show payments. For real money, that would move to a multisig and a native sol price." },
+        { k: "Prototype limits", v: "Today an admin can pause the contract, change the price source and, on the test network, set the price by hand to show payments. With real money, those permissions would move to a multisig (several people must approve each change) and the price would come straight from Reflector, with no way to set it by hand." },
       ],
     },
     faqTitle: "Frequently asked questions",

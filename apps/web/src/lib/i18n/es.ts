@@ -479,7 +479,7 @@ export const es = {
       facts: [
         { k: "Precio", v: "Viene de Reflector, un oráculo público en Stellar (interfaz SEP-40). El contrato promedia los últimos registros antes de la hora de pago y rechaza precios viejos. En la red de prueba, un servicio copia ese precio desde la red principal." },
         { k: "Pagos automáticos", v: "Un servicio llama a settle cuando vence cada fecha. No tiene permisos especiales: si se cae, cualquier cuenta puede hacerlo." },
-        { k: "Límites del prototipo", v: "Hoy un administrador puede pausar el contrato, cambiar la fuente de precio y, en la red de prueba, fijar el precio a mano para mostrar pagos. Para dinero real, eso pasaría a una multifirma y a un precio del sol propio." },
+        { k: "Límites del prototipo", v: "Hoy un administrador puede pausar el contrato, cambiar la fuente de precio y, en la red de prueba, fijar el precio a mano para mostrar pagos. Con dinero real, esos permisos pasarían a una multifirma (varias personas deben aprobar cada cambio) y el precio vendría directo de Reflector, sin forma de fijarlo a mano." },
       ],
     },
     faqTitle: "Preguntas frecuentes",

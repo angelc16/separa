@@ -27,7 +27,7 @@ import { call } from "@/lib/stellar";
 import { otherSide, useCase } from "./case";
 import { useWallet } from "./providers";
 import { useDemoTaker } from "./quick-demo";
-import { PayoutButton } from "./payout";
+import { PayoutButton, PayoutList, usePayoutRows } from "./payout";
 import { ShareOffer } from "./share-offer";
 import { clsx } from "./clsx";
 import { Badge, Button, Card, short } from "./ui";
@@ -305,6 +305,8 @@ export function MyPacts({ slot }: { slot: "active" | "empty" }) {
 
   const mine = (pacts.data ?? []).filter((p) => !!address && (p.maker === address || p.taker === address));
   const total = useTotalResult(mine, address);
+  const [tab, setTab] = useState<"pacts" | "payouts">("pacts");
+  const payouts = usePayoutRows();
 
   if (!address) return null;
   if ((slot === "active") !== mine.length > 0) return null;
@@ -326,23 +328,50 @@ export function MyPacts({ slot }: { slot: "active" | "empty" }) {
         )
       }
     >
-      {mine.length === 0 ? (
-        <p className="text-sm text-muted">{t.pacts.none}</p>
+      <div role="tablist" aria-label={t.pacts.tabsLabel} className="mb-4 flex gap-6 border-b border-ink/10">
+        {(["pacts", "payouts"] as const).map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            id={`tab-${id}`}
+            aria-selected={tab === id}
+            aria-controls={`panel-${id}`}
+            onClick={() => setTab(id)}
+            className={clsx(
+              "-mb-px border-b-2 pb-2 text-sm font-semibold transition",
+              tab === id ? "border-accent text-ink" : "border-transparent text-muted hover:text-ink",
+            )}
+          >
+            {id === "pacts" ? t.pacts.tabPacts(mine.length) : t.pacts.tabPayouts(payouts.data?.length)}
+          </button>
+        ))}
+      </div>
+      {tab === "pacts" ? (
+        <div role="tabpanel" id="panel-pacts" aria-labelledby="tab-pacts">
+        {mine.length === 0 ? (
+          <p className="text-sm text-muted">{t.pacts.none}</p>
+        ) : (
+          <ul className="space-y-3">
+            {mine.map((p) => (
+              <PactRow
+                key={String(p.id)}
+                p={p}
+                me={address}
+                now={now}
+                spot={spot.data?.price}
+                onSettle={() => settle.mutate(p.id)}
+                onCancel={() => cancel.mutate(p.id)}
+                busy={settle.isPending || cancel.isPending}
+              />
+            ))}
+          </ul>
+        )}
+        </div>
       ) : (
-        <ul className="space-y-3">
-          {mine.map((p) => (
-            <PactRow
-              key={String(p.id)}
-              p={p}
-              me={address}
-              now={now}
-              spot={spot.data?.price}
-              onSettle={() => settle.mutate(p.id)}
-              onCancel={() => cancel.mutate(p.id)}
-              busy={settle.isPending || cancel.isPending}
-            />
-          ))}
-        </ul>
+        <div role="tabpanel" id="panel-payouts" aria-labelledby="tab-payouts">
+          <PayoutList rows={payouts.data} loading={payouts.isLoading} />
+        </div>
       )}
     </Card>
   );

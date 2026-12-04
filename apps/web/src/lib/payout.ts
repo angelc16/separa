@@ -19,3 +19,25 @@ export const maskPhone = (phone: string) => {
   const d = digits(phone);
   return `${d[0]}•• ••• ${d.slice(-3)}`;
 };
+
+/** Un retiro visto en la red: transferencia de USDC de la cuenta al socio de pago. */
+export type ChainPayout = { amount: bigint; at: string; tx: string };
+/** Lo que solo sabe este navegador: a qué app y número fue. `amount` en unidades de USDC (7 decimales). */
+export type LocalPayout = { at: number; amount: string; pen: number; app: string; phone: string };
+export type PayoutRow = { at: string; usdc: number; tx: string; pen?: number; app?: string; phone?: string };
+
+const MATCH_WINDOW_MS = 15 * 60_000;
+
+/** Une cada retiro de la red con su detalle local (mismo monto, ±15 min). Más reciente primero. */
+export function mergePayouts(chain: ChainPayout[], local: LocalPayout[]): PayoutRow[] {
+  const free = [...local];
+  return [...chain]
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+    .map((c) => {
+      const row: PayoutRow = { at: c.at, usdc: Number(c.amount) / 1e7, tx: c.tx };
+      const i = free.findIndex((l) => l.amount === String(c.amount) && Math.abs(l.at - Date.parse(c.at)) <= MATCH_WINDOW_MS);
+      if (i === -1) return row;
+      const [l] = free.splice(i, 1);
+      return { ...row, pen: l.pen, app: l.app, phone: l.phone };
+    });
+}

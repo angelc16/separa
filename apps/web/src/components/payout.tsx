@@ -4,12 +4,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Banknote, ExternalLink } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { IDS, explorerAddress } from "@/lib/config";
+import { IDS, explorer, explorerAddress } from "@/lib/config";
 import { useAccount, useSpot } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
-import { maskPhone, payoutQuote, validPhone } from "@/lib/payout";
+import { type LocalPayout, type PayoutRow, maskPhone, mergePayouts, payoutQuote, validPhone } from "@/lib/payout";
 import { toUnits } from "@/lib/separa";
-import { call, humanError } from "@/lib/stellar";
+import { call, humanError, payoutEvents } from "@/lib/stellar";
 import { clsx } from "./clsx";
 import { useWallet } from "./providers";
 import { Button, Field, inputCls } from "./ui";
@@ -80,6 +80,7 @@ function PayoutSheet({ onClose }: { onClose: () => void }) {
     setBusy(true);
     try {
       await call(address, IDS.usdc, "transfer", { from: address, to: partner.data, amount: toUnits(amount) });
+      saveLocalPayout(address, { amount: String(toUnits(amount)), pen: quote.pen, app, phone: maskPhone(phone) });
       setDone({ pen: quote.pen, app, phone });
       await qc.invalidateQueries();
     } catch (e) {
@@ -186,5 +187,71 @@ function PayoutSheet({ onClose }: { onClose: () => void }) {
         )}
       </div>
     </dialog>
+  );
+}
+
+const localKey = (address: string) => `separa:payouts:${address}`;
+
+function readLocalPayouts(address: string): LocalPayout[] {
+  try {
+    return JSON.parse(localStorage.getItem(localKey(address)) ?? "[]") as LocalPayout[];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalPayout(address: string, p: Omit<LocalPayout, "at">) {
+  try {
+    const row: LocalPayout = { ...p, at: Date.now() };
+    localStorage.setItem(localKey(address), JSON.stringify([...readLocalPayouts(address), row].slice(-50)));
+  } catch {
+    // Sin almacenamiento local: el retiro igual se ve desde la red, solo sin app ni número.
+  }
+}
+
+/** Retiros a soles de los últimos días, desde la red, con app y número si este navegador los guardó. */
+export function usePayoutRows() {
+  const { address } = useWallet();
+  const partner = usePayoutPartner(!!address);
+  return useQuery({
+    queryKey: ["payouts", address, partner.data],
+    queryFn: async () => mergePayouts(await payoutEvents(address!, partner.data!), readLocalPayouts(address!)),
+    enabled: !!address && !!partner.data,
+    refetchInterval: false,
+  });
+}
+
+export function PayoutList({ rows, loading }: { rows?: PayoutRow[]; loading: boolean }) {
+  const t = useT();
+  const fmt = (n: number) => n.toLocaleString(t.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const when = (at: string) =>
+    new Date(at).toLocaleString(t.locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  return (
+    <section aria-labelledby="payouts-title">
+      <h3 id="payouts-title" className="text-base font-semibold">
+        {t.payout.history}
+      </h3>
+      <p className="text-xs text-muted">{t.payout.historyNote}</p>
+      {!rows || rows.length === 0 ? (
+        <p className="mt-3 rounded-lg bg-sand px-4 py-3 text-sm text-muted">{loading ? t.payout.historyLoading : t.payout.historyEmpty}</p>
+      ) : (
+        <ul className="mt-3 space-y-2">
+          {rows.map((r) => (
+            <li key={r.tx} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-lg bg-sand px-4 py-3 tabular-nums">
+              <span>
+                <span className="text-sm text-muted">{when(r.at)} · </span>
+                <b>{fmt(r.usdc)} USDC</b>
+                {" → "}
+                {r.pen !== undefined && <b>S/ {fmt(r.pen)} </b>}
+                <span className="text-sm text-muted">{t.payout.historyTo(r.app ? `${r.app} ${r.phone}` : t.payout.historyAnyApp)}</span>
+              </span>
+              <a className="inline-flex items-center gap-1 text-xs text-muted underline" href={explorer("tx", r.tx)} target="_blank">
+                {t.payout.seeTx} <ExternalLink size={11} />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

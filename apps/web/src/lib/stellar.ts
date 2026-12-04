@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Address,
   Asset,
   Horizon,
   Operation,
@@ -11,6 +12,7 @@ import {
   scValToNative,
 } from "@stellar/stellar-sdk";
 import { addressKind } from "./address";
+import type { ChainPayout } from "./payout";
 import { IDS, NET } from "./config";
 import { type Dict, es } from "./i18n/es";
 import { passkeySubmit } from "./passkey";
@@ -189,6 +191,43 @@ export async function pactHistory(id: bigint, sinceTs: number): Promise<Settleme
       tx: e.tx,
     }))
     .sort((a, b) => a.period - b.period);
+}
+
+const PAYOUT_LOOKBACK_LEDGERS = 3 * 17_280; // ~3 días: el RPC rechaza ventanas mucho más largas
+
+/** Retiros a soles de `from`: transferencias de USDC al socio de pago en los últimos ~3 días. */
+export async function payoutEvents(from: string, partner: string): Promise<ChainPayout[]> {
+  const server = new rpc.Server(NET.rpcUrl);
+  const latest = await server.getLatestLedger();
+  const addr = (a: string) => nativeToScVal(Address.fromString(a), { type: "address" }).toXDR("base64");
+  const filters = [
+    {
+      type: "contract" as const,
+      contractIds: [IDS.usdc],
+      topics: [[nativeToScVal("transfer", { type: "symbol" }).toXDR("base64"), addr(from), addr(partner), "*"]],
+    },
+  ];
+  let start = latest.sequence - PAYOUT_LOOKBACK_LEDGERS;
+  let res: rpc.Api.GetEventsResponse;
+  try {
+    res = await server.getEvents({ startLedger: start, filters, limit: 100 });
+  } catch (e) {
+    const m = String((e as Error).message).match(/range: (\d+) - (\d+)/);
+    if (!m) throw e;
+    start = Number(m[1]) + 1;
+    res = await server.getEvents({ startLedger: start, filters, limit: 100 });
+  }
+  const out: ChainPayout[] = [];
+  for (let page = 0; page < 20; page++) {
+    for (const e of res.events) {
+      const v = scValToNative(e.value) as bigint | { amount: bigint };
+      out.push({ amount: typeof v === "bigint" ? v : BigInt(v.amount), at: e.ledgerClosedAt, tx: e.txHash });
+    }
+    const cursorLedger = res.cursor ? Number(BigInt(res.cursor.split("-")[0]) >> 32n) : Infinity;
+    if (!res.cursor || cursorLedger >= res.latestLedger - 1) break;
+    res = await server.getEvents({ filters, cursor: res.cursor, limit: 100 });
+  }
+  return out;
 }
 
 export function humanError(e: unknown, t: Dict = es): string {

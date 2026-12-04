@@ -10,6 +10,15 @@ export function payoutQuote(usd: number, rate: number) {
   return { pen: round2(gross - fee), fee, rate };
 }
 
+/** Todo el saldo, truncado a centavos para nunca pedir más de lo que hay. */
+export const maxPayout = (balance: number) => Math.floor(balance * 100) / 100;
+
+/** Por qué el monto no sirve: vacío/no positivo, o más que el saldo. `null` si está bien. */
+export function amountIssue(amount: number, balance: number): "empty" | "overBalance" | null {
+  if (!(amount > 0)) return "empty";
+  return amount > balance ? "overBalance" : null;
+}
+
 const digits = (phone: string) => phone.replace(/\s+/g, "");
 
 /** Celular peruano: 9 dígitos que empiezan en 9. */

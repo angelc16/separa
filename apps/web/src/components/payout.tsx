@@ -7,7 +7,16 @@ import { toast } from "sonner";
 import { IDS, explorer, explorerAddress } from "@/lib/config";
 import { useAccount, useSpot } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
-import { type LocalPayout, type PayoutRow, maskPhone, mergePayouts, payoutQuote, validPhone } from "@/lib/payout";
+import {
+  type LocalPayout,
+  type PayoutRow,
+  amountIssue,
+  maskPhone,
+  maxPayout,
+  mergePayouts,
+  payoutQuote,
+  validPhone,
+} from "@/lib/payout";
 import { toUnits } from "@/lib/separa";
 import { call, humanError, payoutEvents } from "@/lib/stellar";
 import { clsx } from "./clsx";
@@ -16,6 +25,8 @@ import { Button, Field, inputCls } from "./ui";
 
 const APPS = ["Yape", "Plin"] as const;
 type App = (typeof APPS)[number];
+/** Color de cada app para reconocerla sin usar su logo (el depósito es simulado). */
+const BRAND: Record<App, string> = { Yape: "#742384", Plin: "#00b2a9" };
 
 function usePayoutPartner(enabled: boolean) {
   return useQuery({
@@ -68,11 +79,13 @@ function PayoutSheet({ onClose }: { onClose: () => void }) {
     if (d && !d.open) d.showModal();
   }, []);
 
-  const amount = amountInput === null ? Math.floor(Math.min(balance, 100) * 100) / 100 : Number(amountInput);
+  const max = maxPayout(balance);
+  const amount = amountInput === null ? Math.min(max, 100) : Number(amountInput);
   const rate = spot.data ? Number(spot.data.price) / 1e7 : 0;
   const quote = payoutQuote(amount > 0 ? amount : 0, rate);
   const phoneOk = validPhone(phone);
-  const amountOk = amount > 0 && amount <= balance;
+  const issue = amountIssue(amount, balance);
+  const amountOk = issue === null;
   const fmt = (n: number) => n.toLocaleString(t.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   const send = async () => {
@@ -133,10 +146,15 @@ function PayoutSheet({ onClose }: { onClose: () => void }) {
                     disabled={busy}
                     onClick={() => setApp(a)}
                     className={clsx(
-                      "min-h-11 rounded-lg border text-sm font-semibold transition",
-                      app === a ? "border-ink bg-ink text-sand" : "border-ink/20",
+                      "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border text-sm font-semibold transition",
+                      app === a ? "border-ink bg-ink text-sand" : "border-ink/20 hover:border-ink/40",
                     )}
                   >
+                    <span
+                      aria-hidden
+                      className={clsx("size-3 rounded-full", app === a && "ring-2 ring-sand")}
+                      style={{ background: BRAND[a] }}
+                    />
                     {a}
                   </button>
                 ))}
@@ -155,15 +173,52 @@ function PayoutSheet({ onClose }: { onClose: () => void }) {
                   onChange={(e) => setPhone(e.target.value)}
                 />
               </Field>
-              <Field label={t.payout.amount} hint={t.payout.balance(fmt(balance))}>
-                <input
-                  className={inputCls}
-                  inputMode="decimal"
-                  value={amountInput ?? String(amount)}
-                  disabled={busy}
-                  onChange={(e) => setAmount(e.target.value)}
-                />
-              </Field>
+              <div>
+                <Field
+                  label={t.payout.amount}
+                  hint={
+                    <span className="flex flex-wrap justify-between gap-x-3">
+                      <button
+                        type="button"
+                        className="underline underline-offset-2 hover:text-ink"
+                        disabled={busy}
+                        onClick={() => setAmount(String(max))}
+                      >
+                        {t.payout.balance(fmt(balance))}
+                      </button>
+                      {amountOk && rate > 0 && <span className="tabular-nums">≈ S/ {fmt(quote.pen)}</span>}
+                    </span>
+                  }
+                >
+                  <div className="relative">
+                    <input
+                      className={clsx(inputCls, "pr-28", issue && "border-loss focus:border-loss focus:ring-loss/20")}
+                      inputMode="decimal"
+                      value={amountInput ?? String(amount)}
+                      disabled={busy}
+                      aria-invalid={!!issue}
+                      aria-describedby={issue ? "payout-amount-error" : undefined}
+                      onChange={(e) => setAmount(e.target.value)}
+                    />
+                    <div className="absolute inset-y-0 right-2 flex items-center gap-2">
+                      <span className="text-sm text-muted">USDC</span>
+                      <button
+                        type="button"
+                        className="rounded-full bg-ink/5 px-2.5 py-1 text-xs font-semibold hover:bg-ink/10 disabled:opacity-45"
+                        disabled={busy}
+                        onClick={() => setAmount(String(max))}
+                      >
+                        {t.payout.max}
+                      </button>
+                    </div>
+                  </div>
+                </Field>
+                {issue && amountInput !== "" && (
+                  <p id="payout-amount-error" className="mt-1 text-sm text-loss">
+                    {issue === "overBalance" ? t.payout.amountOver(fmt(balance)) : t.payout.amountEmpty}
+                  </p>
+                )}
+              </div>
             </div>
 
             <div className="mt-4 space-y-1.5 rounded-xl bg-sand p-4 text-sm tabular-nums" aria-live="polite">
@@ -173,7 +228,6 @@ function PayoutSheet({ onClose }: { onClose: () => void }) {
             </div>
 
             {phone && !phoneOk && <p className="mt-2 text-sm text-loss">{t.payout.invalidPhone}</p>}
-            {!amountOk && <p className="mt-2 text-sm text-loss">{t.payout.invalidAmount}</p>}
 
             <div className="mt-5 grid grid-cols-[auto_1fr] gap-2">
               <Button variant="ghost" disabled={busy} onClick={() => ref.current?.close()}>

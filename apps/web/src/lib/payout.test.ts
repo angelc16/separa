@@ -1,10 +1,25 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { maskPhone, mergePayouts, payoutQuote, validPhone } from "./payout.ts";
+import { amountIssue, maskPhone, maxPayout, mergePayouts, payoutQuote, validPhone } from "./payout.ts";
 
 test("payoutQuote: soles al precio de hoy menos 1% de comisión", () => {
   assert.deepEqual(payoutQuote(100, 3.7), { pen: 366.3, fee: 3.7, rate: 3.7 });
   assert.deepEqual(payoutQuote(0, 3.7), { pen: 0, fee: 0, rate: 3.7 });
+});
+
+test("maxPayout: todo el saldo, truncado a 2 decimales para no pasarse", () => {
+  assert.equal(maxPayout(4612.3789), 4612.37);
+  assert.equal(maxPayout(100), 100);
+  assert.equal(maxPayout(0), 0);
+});
+
+test("amountIssue: dice por qué el monto no sirve", () => {
+  assert.equal(amountIssue(100, 4612.37), null);
+  assert.equal(amountIssue(4612.37, 4612.37), null);
+  assert.equal(amountIssue(0, 100), "empty");
+  assert.equal(amountIssue(Number.NaN, 100), "empty");
+  assert.equal(amountIssue(-5, 100), "empty");
+  assert.equal(amountIssue(100.01, 100), "overBalance");
 });
 
 test("validPhone: celular peruano de 9 dígitos que empieza en 9", () => {

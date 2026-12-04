@@ -163,6 +163,8 @@ cd services && bun run seed                            # publica las que falten
 cd services && bun run seed --cancel && bun run seed   # las renueva al dólar de hoy
 ```
 
+Para desplegar la web (Vercel) y los bots (Railway), ver [DEPLOY.md](DEPLOY.md).
+
 ### Tests
 
 ```bash

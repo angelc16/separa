@@ -523,11 +523,13 @@
 }
 
 .lp-payHead .lp-h2 {
-  grid-column: 4 / span 4;
+  grid-column: 4 / span 6;
+  grid-row: 1;
 }
 
 .lp-switch {
-  grid-column: 8 / span 5;
+  grid-column: 4 / span 6;
+  grid-row: 1;
   justify-self: end;
   display: inline-flex;
   background: var(--surface);
@@ -975,6 +977,10 @@
   }
   .lp-switch {
     justify-self: start;
+  }
+  .lp-payHead .lp-h2,
+  .lp-switch {
+    grid-row: auto;
   }
   .lp-stepsGrid {
     display: flex;

@@ -30,7 +30,7 @@ import { useDemoTaker } from "./quick-demo";
 import { PayoutButton, PayoutList, usePayoutRows } from "./payout";
 import { ShareOffer } from "./share-offer";
 import { clsx } from "./clsx";
-import { Badge, Button, Card, short } from "./ui";
+import { Badge, Button, Card, Spinner, short } from "./ui";
 
 const toneOf = (v: bigint) => (v > 0n ? "text-good" : v < 0n ? "text-loss" : "text-muted");
 
@@ -293,7 +293,7 @@ function SheetRow({ k, v, strong, tone }: { k: string; v: string; strong?: boole
 /** "active": arriba, solo si hay acuerdos. "empty": abajo, solo el estado vacío. */
 export function MyPacts({ slot }: { slot: "active" | "empty" }) {
   const t = useT();
-  const { address } = useWallet();
+  const { address, restoring } = useWallet();
   const pacts = usePacts();
   const spot = useSpot();
   const now = useNow();
@@ -308,6 +308,16 @@ export function MyPacts({ slot }: { slot: "active" | "empty" }) {
   const [tab, setTab] = useState<"pacts" | "payouts">("pacts");
   const payouts = usePayoutRows();
 
+  // Sesión recordada o acuerdos aún cargando: el loader ocupa el lugar de "Mis acuerdos".
+  if (restoring || (address && pacts.isLoading)) {
+    return slot === "active" ? (
+      <Card title={t.pacts.title}>
+        <p role="status" className="flex items-center gap-2 text-sm text-muted">
+          <Spinner size={15} /> {t.pacts.loading}
+        </p>
+      </Card>
+    ) : null;
+  }
   if (!address) return null;
   if ((slot === "active") !== mine.length > 0) return null;
 

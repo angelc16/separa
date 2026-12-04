@@ -11,8 +11,21 @@ import { humanError } from "@/lib/stellar";
 import { connectWallet, currentWalletAddress, disconnectWallet } from "@/lib/wallets";
 import { Button, Spinner } from "./ui";
 
-type Wallet = { address: string | null; kind: AddressKind | null; connect: () => Promise<void>; disconnect: () => void };
-const WalletCtx = createContext<Wallet>({ address: null, kind: null, connect: async () => {}, disconnect: () => {} });
+type Wallet = {
+  address: string | null;
+  kind: AddressKind | null;
+  /** true mientras se recupera la sesión recordada: aún no se sabe si hay cuenta. */
+  restoring: boolean;
+  connect: () => Promise<void>;
+  disconnect: () => void;
+};
+const WalletCtx = createContext<Wallet>({
+  address: null,
+  kind: null,
+  restoring: false,
+  connect: async () => {},
+  disconnect: () => {},
+});
 export const useWallet = () => useContext(WalletCtx);
 
 const REMEMBER = "separa:connected";
@@ -44,14 +57,19 @@ function Inner({ children }: { children: React.ReactNode }) {
     () => new QueryClient({ defaultOptions: { queries: { refetchInterval: 8_000, retry: 1 } } }),
   );
   const [address, setAddress] = useState<string | null>(null);
+  const [restoring, setRestoring] = useState(true);
   const [asking, setAsking] = useState(false);
   const kind = addressKind(address);
 
   useEffect(() => {
     let alive = true;
     const was = remembered();
-    const restore = was === "contract" ? connectPasskey(false) : was === "classic" ? currentWalletAddress() : null;
-    restore?.then((a) => alive && a && setAddress(a)).catch(() => {});
+    const restore =
+      was === "contract" ? connectPasskey(false) : was === "classic" ? currentWalletAddress() : Promise.resolve(null);
+    restore
+      .then((a) => alive && a && setAddress(a))
+      .catch(() => {})
+      .finally(() => alive && setRestoring(false));
     return () => {
       alive = false;
     };
@@ -82,7 +100,7 @@ function Inner({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={qc}>
-      <WalletCtx.Provider value={{ address, kind, connect, disconnect }}>
+      <WalletCtx.Provider value={{ address, kind, restoring, connect, disconnect }}>
         {children}
         {asking && <ConnectDialog onEnter={enter} onClose={() => setAsking(false)} />}
         <Toaster richColors position="top-center" />

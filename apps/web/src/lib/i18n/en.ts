@@ -31,6 +31,7 @@ export const en: Dict = {
     home: "Separa, back to home",
     connect: "Sign in",
     disconnect: "Disconnect",
+    restoring: "Checking session…",
     how: "How it works",
     title: "Lock in your dollar",
   },
@@ -318,6 +319,7 @@ export const en: Dict = {
 
   pacts: {
     title: "My agreements",
+    loading: "Loading your agreements…",
     subtitle: "Payments happen on their own on each date. If one is late, you can do it yourself.",
     total: "Total result",
     unknown: (n: number) => `excluding ${n} agreement(s) older than 7 days`,

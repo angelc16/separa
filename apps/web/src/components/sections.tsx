@@ -20,11 +20,11 @@ import { LangToggle } from "./lang-toggle";
 import { Logo } from "./logo";
 import { Scenarios } from "./scenarios";
 import { useWallet } from "./providers";
-import { Badge, Button, Card, Field, inputCls, short } from "./ui";
+import { Badge, Button, Card, Field, Spinner, inputCls, short } from "./ui";
 
 export function Header() {
   const t = useT();
-  const { address, connect, disconnect } = useWallet();
+  const { address, restoring, connect, disconnect } = useWallet();
   const acc = useAccount(address);
   return (
     <header className="bg-wall text-wall-ink">
@@ -64,6 +64,13 @@ export function Header() {
                 <LogOut size={15} />
               </button>
             </div>
+          ) : restoring ? (
+            <span
+              role="status"
+              className="inline-flex items-center gap-2 rounded-full border border-wall-muted/40 px-4 py-2.5 text-sm text-wall-muted"
+            >
+              <Spinner size={15} /> {t.header.restoring}
+            </span>
           ) : (
             <Button variant="light" onClick={connect}>
               <Fingerprint size={16} /> {t.header.connect}
@@ -177,7 +184,7 @@ export function Onboarding() {
   const t = useT();
   const mobile = useIsMobile();
   const passkeys = usePasskeys();
-  const { address, kind, connect } = useWallet();
+  const { address, kind, restoring, connect } = useWallet();
   const acc = useAccount(address);
   const trust = useTx(() => addUsdcTrustline(address!), t.onboarding.okTrust);
   const faucet = useFaucet(address);
@@ -214,6 +221,7 @@ export function Onboarding() {
   ];
   const steps = kind === "classic" ? [enter, ...classicOnly, usdc] : [enter, usdc];
 
+  if (restoring) return null;
   if (mobile && !address && !passkeys) return <MobileNotice />;
   // En modo demo, sin cuenta, la tarjeta "Pruébalo" ya ofrece entrar; el header mantiene el camino manual.
   if (DEMO_MODE && !address) return null;

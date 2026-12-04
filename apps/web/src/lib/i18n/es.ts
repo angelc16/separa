@@ -29,6 +29,7 @@ export const es = {
     home: "Separa, volver al inicio",
     connect: "Entrar",
     disconnect: "Desconectar",
+    restoring: "Verificando sesión…",
     how: "Cómo funciona",
     title: "Separa tu dólar",
   },
@@ -316,6 +317,7 @@ export const es = {
 
   pacts: {
     title: "Mis acuerdos",
+    loading: "Cargando tus acuerdos…",
     subtitle: "Los pagos se hacen solos en cada fecha. Si tarda, puedes hacerlo tú.",
     total: "Resultado total",
     unknown: (n: number) => `sin ${n} acuerdo(s) de hace +7 días`,

@@ -45,7 +45,7 @@ export function useDemoTaker() {
 
 export function QuickDemo() {
   const t = useT();
-  const { address, kind, connect } = useWallet();
+  const { address, kind, restoring, connect } = useWallet();
   const { side } = useCase();
   const pacts = usePacts();
   const qc = useQueryClient();
@@ -118,6 +118,8 @@ export function QuickDemo() {
   };
 
   if (!DEMO_MODE) return null;
+  // Hasta saber si hay cuenta y si ya tiene acuerdos, no ofrecer el demo: evita el parpadeo al recargar.
+  if (run.phase === "idle" && (restoring || (address && pacts.isLoading))) return null;
   const hasPacts = !!address && (pacts.data ?? []).some((p) => p.maker === address || p.taker === address);
   if (run.phase === "idle" && hasPacts) return null;
 

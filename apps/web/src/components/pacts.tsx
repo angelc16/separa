@@ -391,7 +391,11 @@ function PactRow({ p, me, now, spot, onSettle, onCancel, busy }: {
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
         <Stat label={t.pacts.rate} value={`S/ ${rate(p.rate)}`} />
         <Stat label={t.pacts.perPeriod} value={`US$ ${usd(p.notional)}`} />
-        <Stat label={t.pacts.progress} value={`${p.settled} / ${p.periods} · ${fmtPeriod(p.period_secs, t)}`} />
+        {p.status.tag === "Open" ? (
+          <Stat label={t.pacts.payments} value={t.pacts.schedule(p.periods, fmtPeriod(p.period_secs, t))} />
+        ) : (
+          <Stat label={t.pacts.progress} value={`${p.settled} / ${p.periods} · ${fmtPeriod(p.period_secs, t)}`} />
+        )}
         <Stat label={t.pacts.yourCollateral} value={`${usd(p.status.tag === "Finished" ? p.collateral : myCollateral(p, me))} USDC`} />
       </dl>
 
@@ -445,11 +449,28 @@ function PactRow({ p, me, now, spot, onSettle, onCancel, busy }: {
         </div>
       )}
       {p.status.tag === "Open" && p.maker === me && (
-        <div className="mt-3 flex flex-wrap justify-end gap-2">
-          <ShareOffer p={p} />
-          <Button variant="danger" disabled={busy} onClick={onCancel}>
-            {t.pacts.cancel}
-          </Button>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-paper p-3 text-sm">
+          <div>
+            <div className="font-semibold">{t.pacts.waiting}</div>
+            <div className="text-xs text-muted">
+              {now > 0 && Number(p.expires_at) > now && <>{t.pacts.expiresIn(fmtPeriod(p.expires_at - BigInt(now), t))} · </>}
+              {(() => {
+                const r = rangeForMove(Number(p.rate) / 1e7, coverPct(p));
+                return t.pacts.coversRange(r.lo.toFixed(2), r.hi.toFixed(2));
+              })()}
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-4">
+            <ShareOffer p={p} variant="primary" />
+            <button
+              type="button"
+              className="text-xs font-medium text-loss underline-offset-4 hover:underline disabled:opacity-50"
+              disabled={busy}
+              onClick={onCancel}
+            >
+              {t.pacts.cancel}
+            </button>
+          </div>
         </div>
       )}
     </li>

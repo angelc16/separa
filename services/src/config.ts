@@ -60,11 +60,10 @@ export async function client(
   })) as DynClient;
 }
 
+/** Hora del último ledger en una sola llamada: pedir luego ese ledger puede caer en un nodo del RPC que aún no lo tiene. */
 export async function ledgerTime(net: { rpcUrl: string }): Promise<number> {
-  const server = new rpc.Server(net.rpcUrl);
-  const latest = await server.getLatestLedger();
-  const ledger = await server.getLedgers({ startLedger: latest.sequence, pagination: { limit: 1 } });
-  return Number(ledger.ledgers[0]?.ledgerCloseTime ?? Math.floor(Date.now() / 1000));
+  const latest = await new rpc.Server(net.rpcUrl).getLatestLedger();
+  return Number(latest.closeTime);
 }
 
 export const log = (scope: string, ...args: unknown[]) =>
